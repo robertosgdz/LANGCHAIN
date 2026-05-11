@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Prácticas RPA - Gestión de Empleados</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Mono&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0f1117;
+            --surface: #1a1d27;
+            --surface-2: #242834;
+            --border: #2e3344;
+            --text: #e4e6ed;
+            --text-muted: #8b8fa3;
+            --accent: #6c5ce7;
+            --accent-light: #a29bfe;
+            --success: #00b894;
+            --danger: #e17055;
+            --warning: #fdcb6e;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ── NAV ── */
+        nav {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 0.8rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        nav .logo {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--accent-light);
+            letter-spacing: -0.5px;
+        }
+        nav .logo span { color: var(--text-muted); font-weight: 400; }
+        nav .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            margin-left: 1.5rem;
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+        nav .nav-links a:hover { color: var(--accent-light); }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        h1 { font-size: 1.6rem; margin-bottom: 0.3rem; }
+        .subtitle { color: var(--text-muted); margin-bottom: 2rem; font-size: 0.95rem; }
+
+        /* ── GRID ── */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        /* ── CARDS ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+        .card h2 {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            color: var(--accent-light);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .card h2::before {
+            content: '';
+            width: 4px;
+            height: 18px;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        /* ── FORMS ── */
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.3rem;
+            margin-top: 0.8rem;
+        }
+        label:first-child { margin-top: 0; }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="number"],
+        input[type="date"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 0.6rem 0.8rem;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent);
+        }
+        textarea { resize: vertical; min-height: 80px; }
+
+        .btn {
+            display: inline-block;
+            padding: 0.6rem 1.4rem;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.15s, opacity 0.2s;
+            margin-top: 1rem;
+        }
+        .btn:hover { transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-danger  { background: var(--danger); color: #fff; }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        /* ── TABLE ── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0.5rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 0.7rem 0.8rem;
+            font-size: 0.88rem;
+        }
+        th {
+            color: var(--text-muted);
+            font-weight: 500;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        td { border-bottom: 1px solid var(--border); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: var(--surface-2); }
+
+        .badge {
+            font-size: 0.75rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        .badge-active   { background: rgba(0,184,148,0.15); color: var(--success); }
+        .badge-inactive { background: rgba(225,112,85,0.15); color: var(--danger); }
+        .badge-pending  { background: rgba(253,203,110,0.15); color: var(--warning); }
+
+        /* ── SEARCH ── */
+        .search-bar {
+            display: flex;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+        }
+        .search-bar input { flex: 1; }
+
+        /* ── LOGIN ── */
+        #login-section {
+            max-width: 400px;
+            margin: 0 auto 2rem;
+        }
+
+        /* ── STATUS ── */
+        #status-message {
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            display: none;
+            font-size: 0.9rem;
+        }
+        .status-success { background: rgba(0,184,148,0.12); color: var(--success); display: block !important; }
+        .status-error   { background: rgba(225,112,85,0.12); color: var(--danger); display: block !important; }
+
+        /* ── RESULTS ── */
+        #search-results {
+            margin-top: 1rem;
+            padding: 0.8rem;
+            background: var(--surface-2);
+            border-radius: 8px;
+            display: none;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        /* ── FOOTER ── */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            border-top: 1px solid var(--border);
+            margin-top: 3rem;
+        }
+
+        /* ── CHECKBOX / RADIO ── */
+        .checkbox-group, .radio-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 0.4rem;
+            flex-wrap: wrap;
+        }
+        .checkbox-group label, .radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin: 0;
+            cursor: pointer;
+            color: var(--text);
+        }
+
+        #dropdown-menu {
+            position: absolute;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.5rem 0;
+            display: none;
+            min-width: 160px;
+            z-index: 100;
+        }
+        #dropdown-menu a {
+            display: block;
+            padding: 0.5rem 1rem;
+            color: var(--text);
+            text-decoration: none;
+            font-size: 0.88rem;
+        }
+        #dropdown-menu a:hover { background: var(--surface-2); }
+
+
+        /* ── RECORDER ── */
+        .recorder-toolbar {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+        .recorder-toolbar .btn {
+            margin-top: 0;
+        }
+        .recorder-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 1rem;
+            align-items: start;
+        }
+        .recorder-box {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1rem;
+        }
+        .recorder-box h3 {
+            margin-bottom: 0.6rem;
+            font-size: 0.95rem;
+            color: var(--accent-light);
+        }
+        .recorder-meta {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+            color: var(--text-muted);
+            font-size: 0.88rem;
+        }
+        .recorder-meta strong {
+            color: var(--text);
+        }
+        #workflow-preview,
+        #recorder-log,
+        #workflow-import {
+            width: 100%;
+            min-height: 220px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.9rem;
+            background: #11141b;
+            color: #dce0ea;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            line-height: 1.5;
+            outline: none;
+            white-space: pre-wrap;
+            overflow: auto;
+        }
+        #recorder-log {
+            min-height: 160px;
+        }
+        .recorder-helper {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-bottom: 0.75rem;
+        }
+        .recorder-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.7rem;
+            border-radius: 999px;
+            background: rgba(225,112,85,0.15);
+            color: var(--danger);
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+        .recorder-status-pill.recording {
+            background: rgba(0,184,148,0.15);
+            color: var(--success);
+        }
+        .btn-warning-soft {
+            background: rgba(253,203,110,0.18);
+            color: var(--warning);
+            border: 1px solid rgba(253,203,110,0.2);
+        }
+        @media (max-width: 900px) {
+            .grid-2,
+            .recorder-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+<!-- ═══════ NAVEGACIÓN ═══════ -->
+<nav>
+    <div class="logo">RPA<span>Lab</span></div>
+    <div class="nav-links">
+        <a href="#login-section" id="nav-login">Login</a>
+        <a href="#empleados" id="nav-empleados">Empleados</a>
+        <a href="#contacto" id="nav-contacto">Contacto</a>
+        <a href="#" id="nav-dropdown" onclick="toggleDropdown(event)">Más ▾</a>
+        <div id="dropdown-menu">
+            <a href="#" id="menu-exportar">Exportar datos</a>
+            <a href="#" id="menu-config">Configuración</a>
+            <a href="#" id="menu-ayuda">Ayuda</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+
+    <h1>Portal de Prácticas RPA</h1>
+    <p class="subtitle">Formulario de ejemplo para practicar automatización con Selenium y Playwright</p>
+
+    <!-- ═══════ LOGIN ═══════ -->
+    <div id="login-section" class="card">
+        <h2>Iniciar Sesión</h2>
+        <form id="login-form" onsubmit="return handleLogin(event)">
+            <label for="username">Usuario</label>
+            <input type="text" id="username" name="username" placeholder="admin">
+
+            <label for="password">Contraseña</label>
+            <input type="password" id="password" name="password" placeholder="admin123">
+
+            <div class="checkbox-group" style="margin-top: 0.8rem;">
+                <label>
+                    <input type="checkbox" id="remember-me" name="remember">
+                    Recordar sesión
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="login-btn">Iniciar Sesión</button>
+        </form>
+        <div id="login-status" style="display:none; margin-top:1rem; font-size:0.9rem;"></div>
+    </div>
+
+    <div class="grid-2">
+
+        <!-- ═══════ ALTA DE EMPLEADO ═══════ -->
+        <div class="card">
+            <h2>Alta de Empleado</h2>
+            <form id="employee-form" onsubmit="return handleEmployee(event)">
+                <label for="emp-nombre">Nombre completo</label>
+                <input type="text" id="emp-nombre" name="nombre" placeholder="María García López">
+
+                <label for="emp-email">Email corporativo</label>
+                <input type="email" id="emp-email" name="email" placeholder="maria@empresa.com">
+
+                <label for="emp-departamento">Departamento</label>
+                <select id="emp-departamento" name="departamento">
+                    <option value="">Seleccionar...</option>
+                    <option value="ingenieria">Ingeniería</option>
+                    <option value="marketing">Marketing</option>
+                    <option value="rrhh">Recursos Humanos</option>
+                    <option value="finanzas">Finanzas</option>
+                    <option value="ventas">Ventas</option>
+                </select>
+
+                <label for="emp-salario">Salario anual (€)</label>
+                <input type="number" id="emp-salario" name="salario" placeholder="35000" min="15000" max="200000">
+
+                <label for="emp-fecha">Fecha de incorporación</label>
+                <input type="date" id="emp-fecha" name="fecha_incorporacion">
+
+                <label>Tipo de contrato</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="contrato" value="indefinido" checked> Indefinido</label>
+                    <label><input type="radio" name="contrato" value="temporal"> Temporal</label>
+                    <label><input type="radio" name="contrato" value="practicas"> Prácticas</label>
+                </div>
+
+                <label>Habilidades</label>
+                <div class="checkbox-group">
+                    <label><input type="checkbox" name="skills" value="python"> Python</label>
+                    <label><input type="checkbox" name="skills" value="sql"> SQL</label>
+                    <label><input type="checkbox" name="skills" value="excel"> Excel</label>
+                    <label><input type="checkbox" name="skills" value="rpa"> RPA</label>
+                </div>
+
+                <button type="submit" class="btn btn-success" id="submit-employee">Dar de Alta</button>
+                <button type="reset" class="btn btn-outline">Limpiar</button>
+            </form>
+            <div id="status-message"></div>
+        </div>
+
+        <!-- ═══════ CONTACTO ═══════ -->
+        <div class="card" id="contacto">
+            <h2>Formulario de Contacto</h2>
+            <form id="contact-form" onsubmit="return handleContact(event)">
+                <label for="contact-nombre">Nombre</label>
+                <input type="text" id="contact-nombre" name="nombre" placeholder="Tu nombre">
+
+                <label for="contact-email">Email</label>
+                <input type="email" id="contact-email" name="email" placeholder="tu@email.com">
+
+                <label for="contact-asunto">Asunto</label>
+                <select id="contact-asunto" name="asunto">
+                    <option value="">Seleccionar asunto...</option>
+                    <option value="consulta">Consulta general</option>
+                    <option value="soporte">Soporte técnico</option>
+                    <option value="sugerencia">Sugerencia</option>
+                    <option value="queja">Queja</option>
+                </select>
+
+                <label for="contact-mensaje">Mensaje</label>
+                <textarea id="contact-mensaje" name="mensaje" placeholder="Escribe tu mensaje aquí..."></textarea>
+
+                <label for="contact-prioridad">Prioridad</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="prioridad" value="baja"> Baja</label>
+                    <label><input type="radio" name="prioridad" value="media" checked> Media</label>
+                    <label><input type="radio" name="prioridad" value="alta"> Alta</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="send-contact">Enviar Mensaje</button>
+            </form>
+            <div id="contact-status" style="display:none; margin-top:1rem; font-size:0.9rem;"></div>
+        </div>
+    </div>
+
+    <!-- ═══════ TABLA DE EMPLEADOS ═══════ -->
+    <div class="card" id="empleados">
+        <h2>Listado de Empleados</h2>
+
+        <div class="search-bar">
+            <input type="text" id="search-input" placeholder="Buscar por nombre o departamento...">
+            <button class="btn btn-primary" id="search-btn" onclick="handleSearch()">Buscar</button>
+            <button class="btn btn-outline" id="clear-search" onclick="clearSearch()">Limpiar</button>
+        </div>
+
+        <table id="employee-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Departamento</th>
+                    <th>Email</th>
+                    <th>Salario</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody id="employee-tbody">
+                <tr><td>EMP-001</td><td>Ana Martínez</td><td>Ingeniería</td><td>ana@empresa.com</td><td>42.000 €</td><td><span class="badge badge-active">Activo</span></td></tr>
+                <tr><td>EMP-002</td><td>Carlos López</td><td>Marketing</td><td>carlos@empresa.com</td><td>38.000 €</td><td><span class="badge badge-active">Activo</span></td></tr>
+                <tr><td>EMP-003</td><td>Elena Ruiz</td><td>RRHH</td><td>elena@empresa.com</td><td>40.000 €</td><td><span class="badge badge-pending">Pendiente</span></td></tr>
+                <tr><td>EMP-004</td><td>David García</td><td>Finanzas</td><td>david@empresa.com</td><td>45.000 €</td><td><span class="badge badge-active">Activo</span></td></tr>
+                <tr><td>EMP-005</td><td>Laura Fernández</td><td>Ingeniería</td><td>laura@empresa.com</td><td>43.500 €</td><td><span class="badge badge-inactive">Inactivo</span></td></tr>
+                <tr><td>EMP-006</td><td>Miguel Torres</td><td>Ventas</td><td>miguel@empresa.com</td><td>36.000 €</td><td><span class="badge badge-active">Activo</span></td></tr>
+                <tr><td>EMP-007</td><td>Sara Jiménez</td><td>Marketing</td><td>sara@empresa.com</td><td>37.500 €</td><td><span class="badge badge-active">Activo</span></td></tr>
+                <tr><td>EMP-008</td><td>Pablo Sánchez</td><td>Ingeniería</td><td>pablo@empresa.com</td><td>48.000 €</td><td><span class="badge badge-pending">Pendiente</span></td></tr>
+            </tbody>
+        </table>
+
+        <div id="search-results"></div>
+    </div>
+
+
+
+    <div class="card" id="recorder-section">
+        <h2>Workflow Recorder</h2>
+        <p class="subtitle" style="margin-bottom:1rem;">Captura acciones del navegador y genera un JSON de workflow reutilizable.</p>
+
+        <div class="recorder-toolbar">
+            <button class="btn btn-success" id="recorder-start" type="button">Iniciar grabación</button>
+            <button class="btn btn-danger" id="recorder-stop" type="button">Detener grabación</button>
+            <button class="btn btn-outline" id="recorder-clear" type="button">Limpiar</button>
+            <button class="btn btn-primary" id="recorder-download" type="button">Descargar JSON</button>
+            <button class="btn btn-warning-soft" id="recorder-replay" type="button">Reproducir workflow</button>
+        </div>
+
+        <div class="recorder-meta">
+            <span>Estado: <span id="recorder-status-pill" class="recorder-status-pill">Detenido</span></span>
+            <span>Acciones: <strong id="recorder-count">0</strong></span>
+            <span>Última acción: <strong id="recorder-last-action">—</strong></span>
+        </div>
+
+        <div class="recorder-grid">
+            <div class="recorder-box">
+                <h3>Workflow JSON</h3>
+                <p class="recorder-helper">El JSON incluye la URL, la fecha de captura y una lista de pasos (<code>steps</code>) listos para reproducirse desde esta misma página.</p>
+                <pre id="workflow-preview"></pre>
+            </div>
+
+            <div class="recorder-box">
+                <h3>Registro de acciones</h3>
+                <p class="recorder-helper">Se muestra cada paso con el selector resuelto, el tipo de acción y el valor capturado cuando aplica.</p>
+                <pre id="recorder-log"></pre>
+            </div>
+        </div>
+
+        <div class="recorder-box" style="margin-top:1rem;">
+            <h3>Importar / pegar workflow</h3>
+            <p class="recorder-helper">Puedes pegar un JSON exportado y ejecutar su reproducción con el botón inferior.</p>
+            <textarea id="workflow-import" placeholder='Pega aquí un workflow JSON con la estructura { "steps": [...] }'></textarea>
+            <button class="btn btn-primary" id="replay-imported-workflow" type="button">Reproducir JSON pegado</button>
+        </div>
+    </div>
+
+
+</div>
+
+<footer>
+    Portal de Prácticas RPA v1.0 · Solo para fines educativos · Datos ficticios
+</footer>
+
+
+<script>
+    // =========================================================================
+    // FUNCIONES DE LA DEMO
+    // =========================================================================
+    // Estas funciones NO forman parte del recorder en sí.
+    // Su trabajo es mantener viva la interfaz de ejemplo:
+    // - login
+    // - alta de empleado
+    // - formulario de contacto
+    // - búsqueda
+    // - dropdown
+    //
+    // El recorder se apoya en esta UI para observar acciones reales del usuario.
+    // Es decir: el usuario usa la página "normalmente" y el recorder convierte
+    // esas acciones en un workflow estructurado.
+    // =========================================================================
+
+
+    /**
+     * handleLogin(e)
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Intercepta el submit del formulario de login.
+     * - Lee usuario y contraseña.
+     * - Simula una validación básica.
+     * - Muestra un mensaje de éxito o error en pantalla.
+     *
+     * Por qué existe:
+     * - Para tener una acción real de formulario que el recorder pueda capturar.
+     * - En una demo RPA viene bien que haya procesos típicos como login.
+     *
+     * Por qué usa preventDefault():
+     * - Porque queremos evitar que el formulario recargue la página.
+     * - Si la página se recargara, perderíamos el estado de la demo y del recorder.
+     */
+    function handleLogin(e) {
+        e.preventDefault();
+
+        // Leemos los valores escritos por el usuario.
+        const user = document.getElementById('username').value;
+        const pass = document.getElementById('password').value;
+
+        // Zona donde mostraremos el resultado del login.
+        const status = document.getElementById('login-status');
+
+        // Validación muy simple solo para la demo.
+        if (user === 'admin' && pass === 'admin123') {
+            status.style.display = 'block';
+            status.style.color = '#00b894';
+            status.textContent = '✓ Sesión iniciada correctamente. Bienvenido, ' + user + '.';
+
+            // Ojo: aquí se cambia el id del elemento.
+            // Esto en una demo puede servir, pero en una app real conviene evitarlo
+            // porque cambiar ids puede romper selectores o estilos.
+            status.id = 'login-success';
+        } else {
+            status.style.display = 'block';
+            status.style.color = '#e17055';
+            status.textContent = '✗ Credenciales incorrectas. Inténtalo de nuevo.';
+            status.id = 'login-error';
+        }
+
+        // Devolvemos false para reforzar que el formulario no navegue.
+        return false;
+    }
+
+
+    /**
+     * handleEmployee(e)
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Intercepta el submit del formulario de alta de empleado.
+     * - Comprueba que el nombre no esté vacío.
+     * - Si es válido, inserta una nueva fila en la tabla de empleados.
+     *
+     * Por qué existe:
+     * - Porque un alta en tabla es un caso muy típico en RPA:
+     *   rellenar campos, enviar formulario y verificar que aparece un registro.
+     *
+     * Qué enseña:
+     * - Validación de datos.
+     * - Manipulación del DOM.
+     * - Inserción dinámica de filas.
+     */
+    function handleEmployee(e) {
+        e.preventDefault();
+
+        const nombre = document.getElementById('emp-nombre').value;
+        const msg = document.getElementById('status-message');
+
+        // Validación mínima: el nombre es obligatorio.
+        if (nombre.trim() === '') {
+            msg.className = 'status-error';
+            msg.textContent = '✗ El nombre es obligatorio.';
+        } else {
+            msg.className = 'status-success';
+            msg.textContent = '✓ Empleado "' + nombre + '" dado de alta correctamente.';
+
+            // Añadimos el empleado a la tabla.
+            const tbody = document.getElementById('employee-tbody');
+
+            // El contador se genera a partir del número actual de filas.
+            const count = tbody.rows.length + 1;
+
+            // Creamos una nueva fila al final.
+            const row = tbody.insertRow();
+
+            // Construimos el HTML de la fila.
+            // padStart(3,'0') convierte 1 en 001, 2 en 002, etc.
+            row.innerHTML = `
+                <td>EMP-${String(count).padStart(3,'0')}</td>
+                <td>${nombre}</td>
+                <td>${document.getElementById('emp-departamento').value || 'Sin asignar'}</td>
+                <td>${document.getElementById('emp-email').value}</td>
+                <td>${Number(document.getElementById('emp-salario').value || 0).toLocaleString('es-ES')} €</td>
+                <td><span class="badge badge-pending">Pendiente</span></td>
+            `;
+        }
+
+        return false;
+    }
+
+
+    /**
+     * handleContact(e)
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Intercepta el envío del formulario de contacto.
+     * - Comprueba si el nombre está relleno.
+     * - Muestra un mensaje de error o de éxito.
+     *
+     * Por qué existe:
+     * - Es otro ejemplo de flujo clásico: rellenar formulario y confirmar envío.
+     *
+     * Qué aporta al recorder:
+     * - Permite grabar secuencias como "escribir + submit".
+     */
+    function handleContact(e) {
+        e.preventDefault();
+
+        const status = document.getElementById('contact-status');
+        const nombre = document.getElementById('contact-nombre').value;
+
+        if (nombre.trim() === '') {
+            status.style.display = 'block';
+            status.style.color = '#e17055';
+            status.textContent = '✗ Por favor, rellena al menos el nombre.';
+        } else {
+            status.style.display = 'block';
+            status.style.color = '#00b894';
+            status.textContent = '✓ Mensaje enviado correctamente. Gracias, ' + nombre + '.';
+        }
+
+        return false;
+    }
+
+
+    /**
+     * handleSearch()
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Lee el texto del buscador.
+     * - Recorre todas las filas de la tabla de empleados.
+     * - Muestra solo las que contienen el texto buscado.
+     *
+     * Por qué existe:
+     * - Buscar y filtrar resultados es una acción muy habitual en automatización.
+     *
+     * Por qué convierte a minúsculas:
+     * - Para hacer la búsqueda sin distinguir mayúsculas/minúsculas.
+     */
+    function handleSearch() {
+        const query = document.getElementById('search-input').value.toLowerCase();
+        const rows = document.querySelectorAll('#employee-tbody tr');
+
+        let found = 0;
+
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+
+            if (query === '' || text.includes(query)) {
+                row.style.display = '';
+                found++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        const results = document.getElementById('search-results');
+        results.style.display = 'block';
+        results.textContent = `Se encontraron ${found} resultado(s) para "${query}"`;
+    }
+
+
+    /**
+     * clearSearch()
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Borra el campo de búsqueda.
+     * - Vuelve a mostrar todas las filas.
+     * - Oculta el mensaje de resultados.
+     *
+     * Por qué existe:
+     * - Para devolver la tabla a su estado inicial.
+     * - En una demo ayuda a repetir pruebas varias veces.
+     */
+    function clearSearch() {
+        document.getElementById('search-input').value = '';
+        document.querySelectorAll('#employee-tbody tr').forEach(r => r.style.display = '');
+        document.getElementById('search-results').style.display = 'none';
+    }
+
+
+    /**
+     * toggleDropdown(e)
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Abre o cierra un menú desplegable.
+     * - Calcula la posición del menú a partir de la posición del enlace.
+     *
+     * Por qué existe:
+     * - Para simular otro tipo de interacción de UI: navegación y menús.
+     *
+     * Qué es getBoundingClientRect():
+     * - Devuelve la posición y tamaño del elemento en pantalla.
+     * - Aquí se usa para colocar el menú justo debajo del enlace.
+     */
+    function toggleDropdown(e) {
+        e.preventDefault();
+
+        const menu = document.getElementById('dropdown-menu');
+        const link = document.getElementById('nav-dropdown');
+        const rect = link.getBoundingClientRect();
+
+        menu.style.top = rect.bottom + 'px';
+        menu.style.right = (window.innerWidth - rect.right) + 'px';
+
+        // Si estaba abierto lo cerramos; si estaba cerrado lo abrimos.
+        menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    }
+
+
+    /**
+     * Cierre automático del dropdown al hacer click fuera.
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Escucha cualquier click del documento.
+     * - Si el click NO cae ni en el enlace del menú ni en el menú mismo,
+     *   entonces lo cierra.
+     *
+     * Por qué existe:
+     * - Es el comportamiento habitual que esperamos en un dropdown.
+     */
+    document.addEventListener('click', e => {
+        if (!e.target.closest('#nav-dropdown') && !e.target.closest('#dropdown-menu')) {
+            document.getElementById('dropdown-menu').style.display = 'none';
+        }
+    });
+
+
+
+    // =========================================================================
+    // RECORDER DE WORKFLOWS
+    // =========================================================================
+    // Idea principal:
+    // El recorder NO guarda todos los eventos del navegador sin pensar,
+    // porque eso generaría muchísimo ruido.
+    //
+    // En lugar de eso, convierte la interacción del usuario en pasos con
+    // significado para automatización:
+    // - click
+    // - type
+    // - select
+    // - set_checked
+    // - submit
+    //
+    // Eso lo hace mucho más útil para RPA, porque describe intención
+    // y no solo "eventos técnicos del navegador".
+    // =========================================================================
+
+
+    /**
+     * recorderState
+     * -------------------------------------------------------------------------
+     * Qué es:
+     * - El estado global del recorder.
+     *
+     * Qué guarda:
+     * - isRecording: si está grabando o no.
+     * - startedAt: cuándo empezó la grabación.
+     * - actions: lista de pasos grabados.
+     * - lastWorkflow: último workflow construido.
+     * - isReplaying: si se está reproduciendo ahora mismo.
+     * - defaultStepDelayMs: pausa entre pasos al reproducir.
+     *
+     * Por qué existe:
+     * - Centraliza toda la información del recorder en un único objeto.
+     * - Así es más fácil mantener el código y evitar variables sueltas.
+     */
+    const recorderState = {
+        isRecording: false,
+        startedAt: null,
+        actions: [],
+        lastWorkflow: null,
+        isReplaying: false,
+        defaultStepDelayMs: 350
+    };
+
+
+    /**
+     * cssEscapeValue(value)
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Escapa caracteres especiales para que un valor pueda usarse
+     *   con seguridad dentro de un selector CSS.
+     *
+     * Por qué existe:
+     * - Si un id, name o testid tiene caracteres raros, querySelector puede fallar.
+     * - Escaparlo evita errores y selectores inválidos.
+     *
+     * Detalle:
+     * - Si el navegador soporta CSS.escape(), se usa esa función oficial.
+     * - Si no, se usa una alternativa manual con replace().
+     */
+    function cssEscapeValue(value) {
+        if (window.CSS && CSS.escape) return CSS.escape(String(value));
+        return String(value).replace(/([ #;?%&,.+*~\':"!^$\[\]()=>|\/])/g, '\\$1');
+    }
+
+
+    /**
+     * getLabelText(el)
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Intenta obtener el texto de la etiqueta (label) asociada a un campo.
+     *
+     * Cómo lo hace:
+     * 1. Si el elemento tiene id, busca un label[for="ese-id"].
+     * 2. Si no lo encuentra, busca si el campo está dentro de un <label>.
+     *
+     * Por qué existe:
+     * - En RPA no solo interesa el selector técnico.
+     * - También interesa guardar metadatos humanos como "Usuario", "Contraseña",
+     *   "Departamento", etc.
+     *
+     * Eso ayuda a:
+     * - entender el JSON
+     * - depurarlo
+     * - reutilizarlo
+     */
+    function getLabelText(el) {
+        if (!el) return '';
+
+        // Caso 1: label asociado por atributo "for".
+        if (el.id) {
+            const explicitLabel = document.querySelector(`label[for="${cssEscapeValue(el.id)}"]`);
+            if (explicitLabel) return explicitLabel.textContent.trim().replace(/\s+/g, ' ');
+        }
+
+        // Caso 2: input dentro de un <label>.
+        const wrapperLabel = el.closest('label');
+        if (wrapperLabel) return wrapperLabel.textContent.trim().replace(/\s+/g, ' ');
+
+        return '';
+    }
+
+
+    /**
+     * getVisibleText(el)
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Obtiene el texto visible de un elemento.
+     *
+     * Por qué existe:
+     * - Para enriquecer los metadatos del paso.
+     * - Por ejemplo, si se hace click en un botón, puede venir bien guardar
+     *   el texto "Guardar", "Enviar", "Buscar", etc.
+     *
+     * Por qué limita a 120 caracteres:
+     * - Para no inflar demasiado el JSON con textos largos innecesarios.
+     */
+    function getVisibleText(el) {
+        if (!el) return '';
+        return (el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+    }
+
+
+    /**
+     * getCssPath(el)
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Construye una ruta CSS hacia el elemento.
+     *
+     * Orden de construcción:
+     * - Va subiendo por el DOM desde el elemento hasta html.
+     * - Si encuentra un id, corta ahí porque el id suele ser suficiente.
+     * - Si encuentra un name, también puede usarlo como referencia útil.
+     * - Si hay hermanos del mismo tipo, añade :nth-of-type(n).
+     *
+     * Por qué existe:
+     * - Necesitamos una forma de volver a localizar el mismo elemento
+     *   durante la reproducción del workflow.
+     *
+     * Importante:
+     * - Un selector generado por estructura puede romperse si cambia el HTML.
+     * - Por eso antes se intentan selectores más estables como id o data-testid.
+     */
+    function getCssPath(el) {
+        if (!el || el.nodeType !== 1) return '';
+
+        const path = [];
+
+        while (el && el.nodeType === 1 && el.tagName.toLowerCase() !== 'html') {
+            let selector = el.tagName.toLowerCase();
+
+            // Si el elemento tiene id, suele ser el selector más fuerte.
+            if (el.id) {
+                path.unshift('#' + cssEscapeValue(el.id));
+                break;
+            }
+
+            // Si tiene name, también puede ser una buena referencia.
+            if (el.getAttribute('name')) {
+                selector += `[name="${cssEscapeValue(el.getAttribute('name'))}"]`;
+                path.unshift(selector);
+                break;
+            }
+
+            const parent = el.parentElement;
+
+            if (!parent) {
+                path.unshift(selector);
+                break;
+            }
+
+            // Si hay varios hermanos con la misma etiqueta, añadimos nth-of-type
+            // para diferenciar cuál es exactamente.
+            const siblings = Array.from(parent.children).filter(child => child.tagName === el.tagName);
+            if (siblings.length > 1) {
+                selector += `:nth-of-type(${siblings.indexOf(el) + 1})`;
+            }
+
+            path.unshift(selector);
+            el = parent;
+        }
+
+        return path.join(' > ');
+    }
+
+
+    /**
+     * getBestSelector(el)
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Decide cuál es el mejor selector para un elemento.
+     *
+     * Prioridad:
+     * 1. id
+     * 2. data-testid
+     * 3. name
+     * 4. ruta CSS completa
+     *
+     * Por qué existe:
+     * - En un recorder RPA no vale cualquier selector.
+     * - Conviene elegir el más estable posible para que el workflow
+     *   pueda ejecutarse después sin romperse fácilmente.
+     */
+    function getBestSelector(el) {
+        if (!el || el.nodeType !== 1) return '';
+
+        if (el.id) return `#${cssEscapeValue(el.id)}`;
+
+        const testId = el.getAttribute('data-testid');
+        if (testId) return `[data-testid="${cssEscapeValue(testId)}"]`;
+
+        const name = el.getAttribute('name');
+        if (name) return `${el.tagName.toLowerCase()}[name="${cssEscapeValue(name)}"]`;
+
+        return getCssPath(el);
+    }
+
+
+    /**
+     * buildBaseStep(el, action)
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Construye la estructura base de un paso del workflow.
+     *
+     * Qué incluye:
+     * - action: la acción (click, type, etc.)
+     * - selector: cómo volver a encontrar el elemento
+     * - url: página donde ocurrió
+     * - meta: información adicional útil para entender el paso
+     *
+     * Por qué existe:
+     * - Evita repetir la misma estructura en todos los sitios.
+     * - Todas las acciones parten del mismo formato estándar.
+     */
+    function buildBaseStep(el, action) {
+        return {
+            action,
+            selector: getBestSelector(el),
+            url: location.href,
+            meta: {
+                tag: el?.tagName?.toLowerCase() || '',
+                type: el?.getAttribute?.('type') || '',
+                name: el?.getAttribute?.('name') || '',
+                id: el?.id || '',
+                placeholder: el?.getAttribute?.('placeholder') || '',
+                label: getLabelText(el),
+                text: getVisibleText(el)
+            }
+        };
+    }
+
+
+    /**
+     * dedupeLastTypeStep(step)
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Evita guardar decenas de pasos "type" para el mismo campo.
+     *
+     * Ejemplo del problema:
+     * - Si el usuario escribe "admin", el navegador dispara varios input:
+     *   "a", "ad", "adm", "admi", "admin"
+     *
+     * Qué hace esta función:
+     * - Si el último paso ya era un "type" sobre el mismo selector,
+     *   en vez de añadir uno nuevo, actualiza el último con el valor más reciente.
+     *
+     * Por qué existe:
+     * - Para quitar ruido.
+     * - Así el workflow guarda la intención final: escribir "admin".
+     */
+    function dedupeLastTypeStep(step) {
+        const last = recorderState.actions[recorderState.actions.length - 1];
+        if (!last) return false;
+
+        const sameAction = last.action === 'type';
+        const sameSelector = last.selector === step.selector;
+
+        if (sameAction && sameSelector) {
+            last.value = step.value;
+            last.meta = step.meta;
+            last.recordedAt = step.recordedAt;
+            return true;
+        }
+
+        return false;
+    }
+
+
+    /**
+     * recordStep(step)
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Añade un paso a la grabación actual.
+     *
+     * Qué comprueba antes:
+     * - Que realmente se esté grabando.
+     * - Que NO se esté reproduciendo un workflow.
+     *
+     * Por qué no graba durante replay:
+     * - Porque si al reproducir se volvieran a grabar los pasos,
+     *   el recorder se grabaría a sí mismo y generaría duplicados.
+     *
+     * Además:
+     * - Asigna un id al paso.
+     * - Añade timestamp.
+     * - Aplica deduplicación si es un "type".
+     * - Refresca la UI del recorder.
+     */
+    function recordStep(step) {
+        if (!recorderState.isRecording || recorderState.isReplaying) return;
+
+        step.id = `step_${String(recorderState.actions.length + 1).padStart(3, '0')}`;
+        step.recordedAt = new Date().toISOString();
+
+        if (step.action === 'type' && dedupeLastTypeStep(step)) {
+            updateRecorderUI();
+            return;
+        }
+
+        recorderState.actions.push(step);
+        updateRecorderUI();
+    }
+
+
+    /**
+     * buildWorkflow()
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Construye el objeto JSON completo del workflow a partir de las acciones.
+     *
+     * Qué añade:
+     * - versión
+     * - nombre automático
+     * - fecha de creación
+     * - datos de la página
+     * - configuración
+     * - pasos ordenados
+     *
+     * Por qué existe:
+     * - Separa el estado interno del recorder del formato exportable.
+     * - El recorder guarda acciones; esta función las empaqueta como workflow.
+     */
+    function buildWorkflow() {
+        return {
+            version: '1.0',
+            workflowName: `workflow_${new Date().toISOString().replace(/[:.]/g, '-')}`,
+            createdAt: new Date().toISOString(),
+            page: {
+                title: document.title,
+                url: location.href
+            },
+            settings: {
+                stepDelayMs: recorderState.defaultStepDelayMs
+            },
+            steps: recorderState.actions.map((step, index) => ({
+                order: index + 1,
+                ...step
+            }))
+        };
+    }
+
+
+    /**
+     * getWorkflowJSONString()
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Genera el workflow completo.
+     * - Lo guarda como último workflow.
+     * - Lo convierte a texto JSON con indentación.
+     *
+     * Por qué existe:
+     * - Porque la UI necesita mostrar el JSON.
+     * - También se usa para descargarlo.
+     */
+    function getWorkflowJSONString() {
+        recorderState.lastWorkflow = buildWorkflow();
+        return JSON.stringify(recorderState.lastWorkflow, null, 2);
+    }
+
+
+    /**
+     * updateRecorderUI()
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Sincroniza la interfaz visual del recorder con su estado interno.
+     *
+     * Actualiza:
+     * - número de acciones
+     * - última acción
+     * - estado grabando/detenido
+     * - preview JSON
+     * - log textual de pasos
+     *
+     * Por qué existe:
+     * - Centraliza toda la actualización visual en un solo punto.
+     * - Así cada vez que cambia el estado, llamamos a esta función
+     *   y evitamos duplicar lógica.
+     */
+    function updateRecorderUI() {
+        const countEl = document.getElementById('recorder-count');
+        const lastActionEl = document.getElementById('recorder-last-action');
+        const previewEl = document.getElementById('workflow-preview');
+        const logEl = document.getElementById('recorder-log');
+        const pill = document.getElementById('recorder-status-pill');
+
+        countEl.textContent = recorderState.actions.length;
+
+        const last = recorderState.actions[recorderState.actions.length - 1];
+        lastActionEl.textContent = last ? `${last.action} → ${last.selector}` : '—';
+
+        pill.textContent = recorderState.isRecording ? 'Grabando' : 'Detenido';
+        pill.classList.toggle('recording', recorderState.isRecording);
+
+        previewEl.textContent = recorderState.actions.length
+            ? getWorkflowJSONString()
+            : '{\n  "steps": []\n}';
+
+        logEl.textContent = recorderState.actions.length
+            ? recorderState.actions.map(step => {
+                const valuePart = Object.prototype.hasOwnProperty.call(step, 'value')
+                    ? ` | value=${JSON.stringify(step.value)}`
+                    : '';
+
+                return `${step.id || '-'} | ${step.action} | ${step.selector}${valuePart}`;
+            }).join('\n')
+            : 'Sin acciones registradas.';
+    }
+
+
+    /**
+     * startRecording()
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Activa el modo grabación.
+     * - Guarda cuándo comenzó.
+     * - Refresca la UI.
+     *
+     * Por qué existe:
+     * - Marca el punto a partir del cual los listeners deben empezar
+     *   a convertir eventos en pasos.
+     */
+    function startRecording() {
+        recorderState.isRecording = true;
+        recorderState.startedAt = new Date().toISOString();
+        updateRecorderUI();
+    }
+
+
+    /**
+     * stopRecording()
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Desactiva la grabación.
+     * - Construye el workflow final con lo grabado hasta ahora.
+     * - Refresca la UI.
+     *
+     * Por qué existe:
+     * - Permite congelar la captura y dejar listo el JSON final.
+     */
+    function stopRecording() {
+        recorderState.isRecording = false;
+        recorderState.lastWorkflow = buildWorkflow();
+        updateRecorderUI();
+    }
+
+
+    /**
+     * clearRecording()
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Resetea completamente el recorder.
+     * - Borra acciones, workflow anterior y campo de importación.
+     *
+     * Por qué existe:
+     * - Para empezar una grabación desde cero sin recargar la página.
+     */
+    function clearRecording() {
+        recorderState.isRecording = false;
+        recorderState.startedAt = null;
+        recorderState.actions = [];
+        recorderState.lastWorkflow = null;
+        document.getElementById('workflow-import').value = '';
+        updateRecorderUI();
+    }
+
+
+    /**
+     * downloadWorkflowJSON()
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Genera el JSON del workflow.
+     * - Crea un Blob con ese contenido.
+     * - Crea una URL temporal.
+     * - Simula un click en un enlace para descargar el archivo.
+     *
+     * Por qué existe:
+     * - Porque un recorder útil debe poder exportar su workflow.
+     *
+     * Qué es un Blob:
+     * - Un objeto que representa datos binarios o texto como si fuera un archivo.
+     */
+    function downloadWorkflowJSON() {
+        const json = getWorkflowJSONString();
+        const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (recorderState.lastWorkflow?.workflowName || 'workflow') + '.json';
+
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        URL.revokeObjectURL(url);
+    }
+
+
+    /**
+     * wait(ms)
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Devuelve una promesa que se resuelve tras X milisegundos.
+     *
+     * Por qué existe:
+     * - Durante la reproducción interesa introducir pausas entre pasos.
+     * - Eso hace la demo más realista y evita que todo ocurra demasiado rápido.
+     */
+    function wait(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+
+    /**
+     * runStep(step)
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Ejecuta un único paso del workflow.
+     *
+     * Flujo:
+     * 1. Busca el elemento usando step.selector.
+     * 2. Si no existe, lanza error.
+     * 3. Ejecuta la acción según el tipo:
+     *    - click
+     *    - type
+     *    - select
+     *    - set_checked
+     *    - submit
+     *
+     * Por qué existe:
+     * - Es el "motor" de reproducción paso a paso.
+     *
+     * Importante:
+     * - Después de cambiar valores, se disparan eventos input/change
+     *   para imitar el comportamiento real del usuario y que la UI reaccione.
+     */
+    async function runStep(step) {
+        const el = document.querySelector(step.selector);
+
+        if (!el) {
+            throw new Error(`No se encontró el selector: ${step.selector}`);
+        }
+
+        switch (step.action) {
+            case 'click':
+                el.click();
+                break;
+
+            case 'type':
+                el.focus();
+                el.value = step.value ?? '';
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+                break;
+
+            case 'select':
+                el.value = step.value;
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+                break;
+
+            case 'set_checked':
+                el.checked = Boolean(step.value);
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+                break;
+
+            case 'submit':
+                // requestSubmit() es preferible porque se comporta más parecido
+                // a un submit real del navegador.
+                if (typeof el.requestSubmit === 'function') {
+                    el.requestSubmit();
+                } else {
+                    el.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+                }
+                break;
+
+            default:
+                throw new Error(`Acción no soportada: ${step.action}`);
+        }
+    }
+
+
+    /**
+     * replayWorkflow(workflow)
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Reproduce todos los pasos del workflow en orden.
+     *
+     * Qué valida:
+     * - Que exista workflow.steps y que sea un array.
+     *
+     * Qué precauciones toma:
+     * - Marca isReplaying = true.
+     * - Desactiva la grabación mientras reproduce.
+     *   Esto es importante para no "regrabar" lo que se está reproduciendo.
+     *
+     * Por qué finally:
+     * - Porque pase lo que pase (éxito o error), necesitamos restaurar
+     *   el estado del recorder al final.
+     */
+    async function replayWorkflow(workflow) {
+        if (!workflow || !Array.isArray(workflow.steps)) {
+            throw new Error('El JSON no contiene un array steps válido.');
+        }
+
+        recorderState.isReplaying = true;
+
+        const wasRecording = recorderState.isRecording;
+        recorderState.isRecording = false;
+
+        updateRecorderUI();
+
+        try {
+            for (const step of workflow.steps) {
+                await runStep(step);
+                await wait(workflow.settings?.stepDelayMs ?? recorderState.defaultStepDelayMs);
+            }
+        } finally {
+            recorderState.isReplaying = false;
+            recorderState.isRecording = wasRecording;
+            updateRecorderUI();
+        }
+    }
+
+
+
+    // =========================================================================
+    // LISTENERS DE CAPTURA
+    // =========================================================================
+    // Estos listeners observan lo que hace el usuario y lo convierten en pasos.
+    //
+    // Se usan en document para capturar eventos de toda la página.
+    // Además se ignora todo lo que ocurra dentro de #recorder-section para que
+    // el propio panel del recorder no se grave a sí mismo.
+    // =========================================================================
+
+
+    /**
+     * Listener de click
+     * -------------------------------------------------------------------------
+     * Qué captura:
+     * - botones
+     * - enlaces
+     * - elementos con role="button"
+     * - input button
+     * - input submit
+     *
+     * Por qué usa closest():
+     * - Porque si haces click en un icono dentro de un botón,
+     *   queremos grabar el botón completo, no el icono.
+     *
+     * Por qué en fase de captura (true):
+     * - Para interceptar el evento pronto y hacerlo de forma más robusta.
+     */
+    document.addEventListener('click', (e) => {
+        const el = e.target.closest('button, a, [role="button"], input[type="button"], input[type="submit"]');
+        if (!el) return;
+
+        // Ignoramos clicks en los propios controles del recorder.
+        if (el.closest('#recorder-section')) return;
+
+        const step = buildBaseStep(el, 'click');
+        recordStep(step);
+    }, true);
+
+
+    /**
+     * Listener de input
+     * -------------------------------------------------------------------------
+     * Qué captura:
+     * - escritura en inputs de texto y textarea
+     *
+     * Qué excluye:
+     * - checkbox
+     * - radio
+     * - button
+     * - submit
+     *
+     * Por qué:
+     * - Esos casos no representan escritura libre y se manejan mejor
+     *   con otros tipos de acción.
+     */
+    document.addEventListener('input', (e) => {
+        const el = e.target;
+        if (!el) return;
+
+        if (el.closest('#recorder-section')) return;
+
+        const tag = el.tagName.toLowerCase();
+        const type = (el.getAttribute('type') || '').toLowerCase();
+
+        const valid =
+            tag === 'textarea' ||
+            (tag === 'input' && !['checkbox', 'radio', 'button', 'submit'].includes(type));
+
+        if (!valid) return;
+
+        const step = buildBaseStep(el, 'type');
+        step.value = el.value;
+
+        recordStep(step);
+    }, true);
+
+
+    /**
+     * Listener de change
+     * -------------------------------------------------------------------------
+     * Qué captura:
+     * - cambios en <select>
+     * - cambios en checkbox y radio
+     *
+     * Por qué se separa de input:
+     * - Porque select y checked representan mejor una intención concreta:
+     *   seleccionar una opción o marcar/desmarcar.
+     */
+    document.addEventListener('change', (e) => {
+        const el = e.target;
+        if (!el) return;
+
+        if (el.closest('#recorder-section')) return;
+
+        const tag = el.tagName.toLowerCase();
+        const type = (el.getAttribute('type') || '').toLowerCase();
+
+        if (tag === 'select') {
+            const step = buildBaseStep(el, 'select');
+            step.value = el.value;
+
+            // También guardamos el texto visible de la opción seleccionada.
+            // Esto no es imprescindible para ejecutar, pero sí útil para entender
+            // el workflow al leer el JSON.
+            step.meta.selectedText = el.options?.[el.selectedIndex]?.text || '';
+
+            recordStep(step);
+            return;
+        }
+
+        if (type === 'checkbox' || type === 'radio') {
+            const step = buildBaseStep(el, 'set_checked');
+            step.value = el.checked;
+            recordStep(step);
+        }
+    }, true);
+
+
+    /**
+     * Listener de submit
+     * -------------------------------------------------------------------------
+     * Qué captura:
+     * - envíos de formularios
+     *
+     * Por qué se guarda como acción independiente:
+     * - Porque en RPA "rellenar campos" y "enviar formulario"
+     *   suelen ser pasos distintos.
+     */
+    document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!form) return;
+
+        if (form.closest('#recorder-section')) return;
+
+        const step = buildBaseStep(form, 'submit');
+        recordStep(step);
+    }, true);
+
+
+
+    // =========================================================================
+    // BOTONES DE CONTROL DEL RECORDER
+    // =========================================================================
+    // Aquí conectamos botones de la interfaz con las funciones del recorder.
+    // =========================================================================
+
+    document.getElementById('recorder-start').addEventListener('click', startRecording);
+    document.getElementById('recorder-stop').addEventListener('click', stopRecording);
+    document.getElementById('recorder-clear').addEventListener('click', clearRecording);
+    document.getElementById('recorder-download').addEventListener('click', downloadWorkflowJSON);
+
+
+    /**
+     * Reproducir último workflow grabado
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Si existe lastWorkflow lo usa.
+     * - Si no, construye uno con las acciones actuales.
+     * - Lo reproduce.
+     *
+     * Por qué try/catch:
+     * - Para mostrar errores de forma amigable al usuario.
+     */
+    document.getElementById('recorder-replay').addEventListener('click', async () => {
+        try {
+            const workflow = recorderState.lastWorkflow || buildWorkflow();
+            await replayWorkflow(workflow);
+        } catch (error) {
+            alert(error.message);
+        }
+    });
+
+
+    /**
+     * Reproducir workflow importado desde JSON
+     * -------------------------------------------------------------------------
+     * Qué hace:
+     * - Lee el contenido del textarea/input donde el usuario pega un JSON.
+     * - Lo convierte a objeto con JSON.parse().
+     * - Lanza la reproducción.
+     *
+     * Por qué existe:
+     * - Porque un recorder RPA útil no solo exporta:
+     *   también debe poder ejecutar workflows externos o guardados.
+     */
+    document.getElementById('replay-imported-workflow').addEventListener('click', async () => {
+        try {
+            const raw = document.getElementById('workflow-import').value.trim();
+
+            if (!raw) throw new Error('No hay JSON para reproducir.');
+
+            const workflow = JSON.parse(raw);
+            await replayWorkflow(workflow);
+        } catch (error) {
+            alert('Error al reproducir el workflow: ' + error.message);
+        }
+    });
+
+
+    // Inicializamos la interfaz visual del recorder al cargar la página.
+    updateRecorderUI();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+env/
+.env
+
+# Base de datos vectorial (¡No subir porque pesa mucho y da error!)
+rag/chroma_db/
+
+# .NET MAUI / C#
+bin/
+obj/
+*.user
+*.suo

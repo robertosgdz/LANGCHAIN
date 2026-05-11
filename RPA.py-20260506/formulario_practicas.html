@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Prácticas RPA - Gestión de Empleados</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Mono&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0f1117;
+            --surface: #1a1d27;
+            --surface-2: #242834;
+            --border: #2e3344;
+            --text: #e4e6ed;
+            --text-muted: #8b8fa3;
+            --accent: #6c5ce7;
+            --accent-light: #a29bfe;
+            --success: #00b894;
+            --danger: #e17055;
+            --warning: #fdcb6e;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ── NAV ── */
+        nav {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 0.8rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        nav .logo {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--accent-light);
+            letter-spacing: -0.5px;
+        }
+        nav .logo span { color: var(--text-muted); font-weight: 400; }
+        nav .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            margin-left: 1.5rem;
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+        nav .nav-links a:hover { color: var(--accent-light); }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        h1 { font-size: 1.6rem; margin-bottom: 0.3rem; }
+        .subtitle { color: var(--text-muted); margin-bottom: 2rem; font-size: 0.95rem; }
+
+        /* ── GRID ── */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        /* ── CARDS ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+        .card h2 {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            color: var(--accent-light);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .card h2::before {
+            content: '';
+            width: 4px;
+            height: 18px;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        /* ── FORMS ── */
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.3rem;
+            margin-top: 0.8rem;
+        }
+        label:first-child { margin-top: 0; }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="number"],
+        input[type="date"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 0.6rem 0.8rem;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent);
+        }
+        textarea { resize: vertical; min-height: 80px; }
+
+        .btn {
+            display: inline-block;
+            padding: 0.6rem 1.4rem;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.15s, opacity 0.2s;
+            margin-top: 1rem;
+        }
+        .btn:hover { transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-danger  { background: var(--danger); color: #fff; }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        /* ── TABLE ── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0.5rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 0.7rem 0.8rem;
+            font-size: 0.88rem;
+        }
+        th {
+            color: var(--text-muted);
+            font-weight: 500;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        td { border-bottom: 1px solid var(--border); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: var(--surface-2); }
+
+        .badge {
+            font-size: 0.75rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        .badge-active   { background: rgba(0,184,148,0.15); color: var(--success); }
+        .badge-inactive { background: rgba(225,112,85,0.15); color: var(--danger); }
+        .badge-pending  { background: rgba(253,203,110,0.15); color: var(--warning); }
+
+        /* ── SEARCH ── */
+        .search-bar {
+            display: flex;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+        }
+        .search-bar input { flex: 1; }
+
+        /* ── LOGIN ── */
+        #login-section {
+            max-width: 400px;
+            margin: 0 auto 2rem;
+        }
+
+        /* ── STATUS ── */
+        #status-message {
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            display: none;
+            font-size: 0.9rem;
+        }
+        .status-success { background: rgba(0,184,148,0.12); color: var(--success); display: block !important; }
+        .status-error   { background: rgba(225,112,85,0.12); color: var(--danger); display: block !important; }
+
+        /* ── RESULTS ── */
+        #search-results {
+            margin-top: 1rem;
+            padding: 0.8rem;
+            background: var(--surface-2);
+            border-radius: 8px;
+            display: none;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        /* ── FOOTER ── */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            border-top: 1px solid var(--border);
+            margin-top: 3rem;
+        }
+
+        /* ── CHECKBOX / RADIO ── */
+        .checkbox-group, .radio-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 0.4rem;
+            flex-wrap: wrap;
+        }
+        .checkbox-group label, .radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin: 0;
+            cursor: pointer;
+            color: var(--text);
+        }
+
+        #dropdown-menu {
+            position: absolute;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.5rem 0;
+            display: none;
+            min-width: 160px;
+            z-index: 100;
+        }
+        #dropdown-menu a {
+            display: block;
+            padding: 0.5rem 1rem;
+            color: var(--text);
+            text-decoration: none;
+            font-size: 0.88rem;
+        }
+        #dropdown-menu a:hover { background: var(--surface-2); }
+    </style>
+</head>
+<body>
+
+<!-- ═══════ NAVEGACIÓN ═══════ -->
+<nav>
+    <div class="logo">RPA<span>Lab</span></div>
+    <div class="nav-links">
+        <a href="#login-section" id="nav-login">Login</a>
+        <a href="#empleados" id="nav-empleados">Empleados</a>
+        <a href="#contacto" id="nav-contacto">Contacto</a>
+        <a href="#" id="nav-dropdown" onclick="toggleDropdown(event)">Más ▾</a>
+        <div id="dropdown-menu">
+            <a href="#" id="menu-exportar">Exportar datos</a>
+            <a href="#" id="menu-config">Configuración</a>
+            <a href="#" id="menu-ayuda">Ayuda</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+
+    <h1>Portal de Prácticas RPA</h1>
+    <p class="subtitle">Formulario de ejemplo para practicar automatización con Selenium y Playwright</p>
+
+    <!-- ═══════ LOGIN ═══════ -->
+    <div id="login-section" class="card">
+        <h2>Iniciar Sesión</h2>
+        <form id="login-form" onsubmit="return handleLogin(event)">
+            <label for="username">Usuario</label>
+            <input type="text" id="username" name="username" placeholder="admin">
+
+            <label for="password">Contraseña</label>
+            <input type="password" id="password" name="password" placeholder="admin123">
+
+            <div class="checkbox-group" style="margin-top: 0.8rem;">
+                <label>
+                    <input type="checkbox" id="remember-me" name="remember">
+                    Recordar sesión
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="login-btn">Iniciar Sesión</button>
+        </form>
+        <div id="login-status" style="display:none; margin-top:1rem; font-size:0.9rem;"></div>
+    </div>
+
+    <div class="grid-2">
+
+        <!-- ═══════ ALTA DE EMPLEADO ═══════ -->
+        <div class="card">
+            <h2>Alta de Empleado</h2>
+            <form id="employee-form" onsubmit="return handleEmployee(event)">
+                <label for="emp-nombre">Nombre completo</label>
+                <input type="text" id="emp-nombre" name="nombre" placeholder="María García López">
+
+                <label for="emp-email">Email corporativo</label>
+                <input type="email" id="emp-email" name="email" placeholder="maria@empresa.com">
+
+                <label for="emp-departamento">Departamento</label>
+                <select id="emp-departamento" name="departamento">
+                    <option value="">Seleccionar...</option>
+                    <option value="ingenieria">Ingeniería</option>
+                    <option value="marketing">Marketing</option>
+                    <option value="rrhh">Recursos Humanos</option>
+                    <option value="finanzas">Finanzas</option>
+                    <option value="ventas">Ventas</option>
+                </select>
+
+                <label for="emp-salario">Salario anual (€)</label>
+                <input type="number" id="emp-salario" name="salario" placeholder="35000" min="15000" max="200000">
+
+                <label for="emp-fecha">Fecha de incorporación</label>
+                <input type="date" id="emp-fecha" name="fecha_incorporacion">
+
+                <label>Tipo de contrato</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="contrato" value="indefinido" checked> Indefinido</label>
+                    <label><input type="radio" name="contrato" value="temporal"> Temporal</label>
+                    <label><input type="radio" name="contrato" value="practicas"> Prácticas</label>
+                </div>
+
+                <label>Habilidades</label>
+                <div class="checkbox-group">
+                    <label><input type="checkbox" name="skills" value="python"> Python</label>
+                    <label><input type="checkbox" name="skills" value="sql"> SQL</label>
+                    <label><input type="checkbox" name="skills" value="excel"> Excel</label>
+                    <label><input type="checkbox" name="skills" value="rpa"> RPA</label>
+                </div>
+
+                <button type="submit" class="btn btn-success" id="submit-employee">Dar de Alta</button>
+                <button type="reset" class="btn btn-outline">Limpiar</button>
+            </form>
+            <div id="status-message"></div>
+        </div>
+
+        <!-- ═══════ CONTACTO ═══════ -->
+        <div class="card" id="contacto">
+            <h2>Formulario de Contacto</h2>
+            <form id="contact-form" onsubmit="return handleContact(event)">
+                <label for="contact-nombre">Nombre</label>
+                <input type="text" id="contact-nombre" name="nombre" placeholder="Tu nombre">
+
+                <label for="contact-email">Email</label>
+                <input type="email" id="contact-email" name="email" placeholder="tu@email.com">
+
+                <label for="contact-asunto">Asunto</label>
+                <select id="contact-asunto" name="asunto">
+                    <option value="">Seleccionar asunto...</option>
+                    <option value="consulta">Consulta general</option>
+                    <option value="soporte">Soporte técnico</option>
+                    <option value="sugerencia">Sugerencia</option>
+                    <option value="queja">Queja</option>
+                </select>
+
+                <label for="contact-mensaje">Mensaje</label>
+                <textarea id="contact-mensaje" name="mensaje" placeholder="Escribe tu mensaje aquí..."></textarea>
+
+                <label for="contact-prioridad">Prioridad</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="prioridad" value="baja"> Baja</label>
+                    <label><input type="radio" name="prioridad" value="media" checked> Media</label>
+                    <label><input type="radio" name="prioridad" value="alta"> Alta</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="send-contact">Enviar Mensaje</button>
+            </form>
+            <div id="contact-status" style="display:none; margin-top:1rem; font-size:0.9rem;"></div>
+        </div>
+    </div>
+
+    <!-- ═══════ TABLA DE EMPLEADOS ═══════ -->
+    <div class="card" id="empleados">
+        <h2>Listado de Empleados</h2>
+
+        <div class="search-bar">
+            <input type="text" id="search-input" placeholder="Buscar por nombre o departamento...">
+            <button class="btn btn-primary" id="search-btn" onclick="handleSearch()">Buscar</button>
+            <button class="btn btn-outline" id="clear-search" onclick="clearSearch()">Limpiar</button>
+        </div>
+
+        <table id="employee-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Departamento</th>
+                    <th>Email</th>
+                    <th>Salario</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody id="employee-tbody">
+                <tr><td>EMP-001</td><td>Ana Martínez</td><td>Ingeniería</td><td>ana@empresa.com</td><td>42.000 €</td><td><span class="badge badge-active">Activo</span></td></tr>
+                <tr><td>EMP-002</td><td>Carlos López</td><td>Marketing</td><td>carlos@empresa.com</td><td>38.000 €</td><td><span class="badge badge-active">Activo</span></td></tr>
+                <tr><td>EMP-003</td><td>Elena Ruiz</td><td>RRHH</td><td>elena@empresa.com</td><td>40.000 €</td><td><span class="badge badge-pending">Pendiente</span></td></tr>
+                <tr><td>EMP-004</td><td>David García</td><td>Finanzas</td><td>david@empresa.com</td><td>45.000 €</td><td><span class="badge badge-active">Activo</span></td></tr>
+                <tr><td>EMP-005</td><td>Laura Fernández</td><td>Ingeniería</td><td>laura@empresa.com</td><td>43.500 €</td><td><span class="badge badge-inactive">Inactivo</span></td></tr>
+                <tr><td>EMP-006</td><td>Miguel Torres</td><td>Ventas</td><td>miguel@empresa.com</td><td>36.000 €</td><td><span class="badge badge-active">Activo</span></td></tr>
+                <tr><td>EMP-007</td><td>Sara Jiménez</td><td>Marketing</td><td>sara@empresa.com</td><td>37.500 €</td><td><span class="badge badge-active">Activo</span></td></tr>
+                <tr><td>EMP-008</td><td>Pablo Sánchez</td><td>Ingeniería</td><td>pablo@empresa.com</td><td>48.000 €</td><td><span class="badge badge-pending">Pendiente</span></td></tr>
+            </tbody>
+        </table>
+
+        <div id="search-results"></div>
+    </div>
+
+</div>
+
+<footer>
+    Portal de Prácticas RPA v1.0 · Solo para fines educativos · Datos ficticios
+</footer>
+
+<script>
+    // ── LOGIN ──
+    function handleLogin(e) {
+        e.preventDefault();
+        const user = document.getElementById('username').value;
+        const pass = document.getElementById('password').value;
+        const status = document.getElementById('login-status');
+
+        if (user === 'admin' && pass === 'admin123') {
+            status.style.display = 'block';
+            status.style.color = '#00b894';
+            status.textContent = '✓ Sesión iniciada correctamente. Bienvenido, ' + user + '.';
+            status.id = 'login-success';
+        } else {
+            status.style.display = 'block';
+            status.style.color = '#e17055';
+            status.textContent = '✗ Credenciales incorrectas. Inténtalo de nuevo.';
+            status.id = 'login-error';
+        }
+        return false;
+    }
+
+    // ── ALTA EMPLEADO ──
+    function handleEmployee(e) {
+        e.preventDefault();
+        const nombre = document.getElementById('emp-nombre').value;
+        const msg = document.getElementById('status-message');
+
+        if (nombre.trim() === '') {
+            msg.className = 'status-error';
+            msg.textContent = '✗ El nombre es obligatorio.';
+        } else {
+            msg.className = 'status-success';
+            msg.textContent = '✓ Empleado "' + nombre + '" dado de alta correctamente.';
+
+            // Añadir a la tabla
+            const tbody = document.getElementById('employee-tbody');
+            const count = tbody.rows.length + 1;
+            const row = tbody.insertRow();
+            row.innerHTML = `
+                <td>EMP-${String(count).padStart(3,'0')}</td>
+                <td>${nombre}</td>
+                <td>${document.getElementById('emp-departamento').value || 'Sin asignar'}</td>
+                <td>${document.getElementById('emp-email').value}</td>
+                <td>${Number(document.getElementById('emp-salario').value || 0).toLocaleString('es-ES')} €</td>
+                <td><span class="badge badge-pending">Pendiente</span></td>
+            `;
+        }
+        return false;
+    }
+
+    // ── CONTACTO ──
+    function handleContact(e) {
+        e.preventDefault();
+        const status = document.getElementById('contact-status');
+        const nombre = document.getElementById('contact-nombre').value;
+
+        if (nombre.trim() === '') {
+            status.style.display = 'block';
+            status.style.color = '#e17055';
+            status.textContent = '✗ Por favor, rellena al menos el nombre.';
+        } else {
+            status.style.display = 'block';
+            status.style.color = '#00b894';
+            status.textContent = '✓ Mensaje enviado correctamente. Gracias, ' + nombre + '.';
+        }
+        return false;
+    }
+
+    // ── BÚSQUEDA ──
+    function handleSearch() {
+        const query = document.getElementById('search-input').value.toLowerCase();
+        const rows = document.querySelectorAll('#employee-tbody tr');
+        let found = 0;
+
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            if (query === '' || text.includes(query)) {
+                row.style.display = '';
+                found++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        const results = document.getElementById('search-results');
+        results.style.display = 'block';
+        results.textContent = `Se encontraron ${found} resultado(s) para "${query}"`;
+    }
+
+    function clearSearch() {
+        document.getElementById('search-input').value = '';
+        document.querySelectorAll('#employee-tbody tr').forEach(r => r.style.display = '');
+        document.getElementById('search-results').style.display = 'none';
+    }
+
+    // ── DROPDOWN ──
+    function toggleDropdown(e) {
+        e.preventDefault();
+        const menu = document.getElementById('dropdown-menu');
+        const link = document.getElementById('nav-dropdown');
+        const rect = link.getBoundingClientRect();
+        menu.style.top = rect.bottom + 'px';
+        menu.style.right = (window.innerWidth - rect.right) + 'px';
+        menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    }
+    document.addEventListener('click', e => {
+        if (!e.target.closest('#nav-dropdown') && !e.target.closest('#dropdown-menu')) {
+            document.getElementById('dropdown-menu').style.display = 'none';
+        }
+    });
+</script>
+
+</body>
+</html>

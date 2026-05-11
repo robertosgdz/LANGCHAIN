@@ -1,0 +1,52 @@
+{
+    "id": "alta_producto_v1",
+    "titulo": "Alta de nuevo producto",
+    "descripcion": "Registra un producto en el sistema usando nombre, precio, stock y categoria.",
+    "app": "WebForm Local",
+    "url": "http://localhost:8080/index.html",
+    "tags": [
+        "producto",
+        "alta",
+        "inventario"
+    ],
+    "param_schema": {
+        "nombre": "string",
+        "precio": "float",
+        "stock": "int",
+        "categoria": "enum: [camisetas, sudaderas, pantalones, accesorios]"
+    },
+    "steps": [
+        {
+            "selector": "#btn_start",
+            "type": "click"
+        },
+        {
+            "selector": "#nombre",
+            "type": "type",
+            "value": "{{nombre}}"
+        },
+        {
+            "selector": "#precio",
+            "type": "type",
+            "value": "{{precio}}"
+        },
+        {
+            "selector": "#stock",
+            "type": "type",
+            "value": "{{stock}}"
+        },
+        {
+            "selector": "#categoria",
+            "type": "select",
+            "value": "{{categoria}}"
+        },
+        {
+            "selector": "#btn_guardar",
+            "type": "click"
+        },
+        {
+            "selector": "#btn_stop",
+            "type": "click"
+        }
+    ]
+}
