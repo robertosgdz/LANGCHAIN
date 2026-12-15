@@ -1,52 +1,91 @@
 {
     "id": "alta_producto_v1",
-    "titulo": "Alta de nuevo producto",
-    "descripcion": "Registra un producto en el sistema usando nombre, precio, stock y categoria.",
+    "titulo": "Alta de producto",
+    "descripcion": "Registra un producto nuevo con su nombre, precio, stock y categoría.",
     "app": "WebForm Local",
-    "url": "http://localhost:8080/index.html",
+    "url": "http://localhost:8090/index.html",
     "tags": [
-        "producto",
         "alta",
-        "inventario"
+        "crear",
+        "nuevo producto"
     ],
     "param_schema": {
-        "nombre": "string",
-        "precio": "float",
-        "stock": "int",
-        "categoria": "enum: [camisetas, sudaderas, pantalones, accesorios]"
+        "nombre": {
+            "type": "string",
+            "description": "Nombre del producto",
+            "required": true
+        },
+        "precio": {
+            "type": "float",
+            "description": "Precio (€)",
+            "required": true,
+            "min": 0.0
+        },
+        "stock": {
+            "type": "integer",
+            "description": "Stock (unidades)",
+            "required": true,
+            "min": 0.0
+        },
+        "categoria": {
+            "type": "enum",
+            "description": "Categoría",
+            "required": true,
+            "values": [
+                "camisetas",
+                "sudaderas",
+                "pantalones",
+                "accesorios"
+            ]
+        }
     },
     "steps": [
         {
-            "selector": "#btn_start",
-            "type": "click"
-        },
-        {
-            "selector": "#nombre",
             "type": "type",
+            "target": {
+                "by": "css",
+                "value": "#nombre"
+            },
             "value": "{{nombre}}"
         },
         {
-            "selector": "#precio",
             "type": "type",
+            "target": {
+                "by": "css",
+                "value": "#precio"
+            },
             "value": "{{precio}}"
         },
         {
-            "selector": "#stock",
             "type": "type",
+            "target": {
+                "by": "css",
+                "value": "#stock"
+            },
             "value": "{{stock}}"
         },
         {
-            "selector": "#categoria",
             "type": "select",
+            "target": {
+                "by": "css",
+                "value": "#categoria"
+            },
             "value": "{{categoria}}"
         },
         {
-            "selector": "#btn_guardar",
-            "type": "click"
+            "type": "click",
+            "target": {
+                "by": "css",
+                "value": "#btn_guardar"
+            }
         },
         {
-            "selector": "#btn_stop",
-            "type": "click"
+            "type": "wait_for_text",
+            "target": {
+                "by": "css",
+                "value": "#toast"
+            },
+            "contains": "Guardado"
         }
     ]
 }

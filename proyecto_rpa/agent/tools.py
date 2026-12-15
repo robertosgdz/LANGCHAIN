@@ -1,138 +1,156 @@
 """
-Definición de las tools del agente.
+Tools del agente. Los docstrings forman parte del prompt: explican cuándo usar cada una.
 """
-import os
 import json
+import os
 import re
-from pathlib import Path
-from pydantic import BaseModel, Field
-from langchain_core.tools import tool
-from langchain_chroma import Chroma
-from langchain_huggingface import HuggingFaceEmbeddings
+from typing import Annotated
+
+from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.prompts import PromptTemplate
+from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
+from langgraph.prebuilt import InjectedState
+from pydantic import BaseModel, Field
 
-# Configuro la conexión a ChromaDB para las tools de búsqueda
-BASE_DIR = Path(__file__).resolve().parent.parent
-CHROMA_DIR = BASE_DIR / "rag" / "chroma_db"
+from agent.runner import ejecutar_rpa
+from rag.store import obtener_vectorstore
+from shared.workflow import cargar_workflows
 
-embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
-vectorstore = Chroma(persist_directory=str(CHROMA_DIR), embedding_function=embeddings)
-retriever = vectorstore.as_retriever(search_kwargs={"k": 2})
+LLM_BASE_URL = os.getenv("OPENAI_BASE_URL", "http://localhost:1234/v1")
+LLM_API_KEY = os.getenv("OPENAI_API_KEY", "lm-studio")
+LLM_MODEL = os.getenv("LLM_MODEL", "local-model")
+
+
+def crear_llm() -> ChatOpenAI:
+    """LLM local compatible con la API de OpenAI (LM Studio por defecto)."""
+    return ChatOpenAI(model=LLM_MODEL, temperature=0.0, base_url=LLM_BASE_URL, api_key=LLM_API_KEY)
+
+
+def _json(datos) -> str:
+    return json.dumps(datos, ensure_ascii=False)
+
 
 @tool
 def search_procedures(query: str) -> str:
     """
-    Úsala SIEMPRE como PRIMER PASO cuando el usuario pida dar de alta, registrar o actualizar algo. 
-    Esta herramienta busca en la base de datos el procedimiento/workflow adecuado.
-    Recibe la intención del usuario y devuelve el esquema JSON necesario.
+    Úsala como PRIMER PASO cuando el usuario pida realizar una acción.
+    Devuelve los procedimientos más parecidos, con id, título, descripción, score (0 a 1)
+    y param_schema. Son candidatos: lee la descripción y comprueba que alguno hace
+    realmente lo que pide el usuario. Si ninguno encaja, no ejecutes nada y díselo.
     """
-    docs = retriever.invoke(query)
-    if not docs:
-        return "No se ha encontrado ningún procedimiento para tu petición."
-    
-    # Devuelvo la info del mejor resultado
-    mejor = docs[0]
-    id_wf = mejor.metadata.get("id_workflow")
-    schema = mejor.metadata.get("schema")
-    
-    return f"Procedimiento encontrado. ID: {id_wf}\nParámetros que necesitas pedir al usuario: {schema}"
+    resultados = obtener_vectorstore().similarity_search_with_relevance_scores(query, k=3)
+    if not resultados:
+        return _json({"error": "No hay procedimientos indexados."})
+    candidatos = [
+        {
+            "id": doc.metadata["id_workflow"],
+            "titulo": doc.metadata["titulo"],
+            "descripcion": doc.metadata["descripcion"],
+            "score": round(max(score, 0.0), 3),
+            "param_schema": json.loads(doc.metadata["schema"]),
+        }
+        for doc, score in resultados
+    ]
+    return _json({
+        "candidatos": candidatos,
+        "siguiente": "Si uno sirve, llama ya a extract_parameters. No preguntes nada al usuario todavía.",
+    })
 
-# Defino el esquema para obligar al LLM a que me pase los datos correctos
+
+def leer_json_del_llm(texto: str) -> dict:
+    """Extrae el objeto JSON de una respuesta, aunque venga entre ``` o con texto alrededor."""
+    encontrado = re.search(r"\{.*\}", texto, re.DOTALL)
+    if not encontrado:
+        raise ValueError("la respuesta no contiene JSON")
+    datos = json.loads(encontrado.group(0))
+    # Algunos modelos pequeños lo anidan: {"producto": {...}}
+    if len(datos) == 1:
+        unico = next(iter(datos.values()))
+        if isinstance(unico, dict):
+            return unico
+    return datos
+
+
 class ExtractParametersInput(BaseModel):
-    peticion_usuario: str = Field(description="La frase original del usuario que contiene los datos.")
-    json_schema: str = Field(description="El esquema de parámetros devuelto por search_procedures.")
+    peticion_usuario: str = Field(
+        description="Lo que pidió el usuario, con sus palabras, más los datos que haya añadido o corregido después."
+    )
+    param_schema: dict = Field(description="El param_schema del procedimiento elegido, tal como lo dio search_procedures.")
+    # Lo pone el grafo; el modelo no ve este argumento.
+    mensajes: Annotated[list, InjectedState("messages")] = []
+
+
+def _conversacion(mensajes: list, maximo: int = 8) -> str:
+    """Últimos mensajes con texto, para entender referencias como "su stock" o "ese producto"."""
+    lineas = [
+        f"{'Usuario' if isinstance(m, HumanMessage) else 'Agente'}: {m.text}"
+        for m in mensajes
+        if isinstance(m, (HumanMessage, AIMessage)) and m.text
+    ]
+    return "\n".join(lineas[-maximo:])
+
 
 @tool("extract_parameters", args_schema=ExtractParametersInput)
-def extract_parameters(peticion_usuario: str, json_schema: str) -> dict:
+def extract_parameters(peticion_usuario: str, param_schema: dict, mensajes: list) -> str:
     """
-    Tool de extracción de datos y limpieza de Markdown (utilizada internamente).
-    Se asegura de que los datos coinciden con el esquema antes de enviarlos al RPA.
+    Úsala como SEGUNDO PASO, cuando ya has elegido un procedimiento.
+    Devuelve los 'parametros' encontrados y los obligatorios que 'faltan'. No inventes los
+    que falten: pídeselos al usuario.
     """
-    # Instancio mi propio LLM secundario exclusivo para limpiar los datos
-    llm_extractor = ChatOpenAI(
-        model="local-model",
-        temperature=0.0,
-        base_url="http://localhost:1234/v1",
-        api_key="lm-studio"
-    )
-    
     prompt = PromptTemplate.from_template(
-        "Eres un extractor de datos.\n"
-        "Extrae los datos de esta frase: '{peticion}'\n"
-        "Siguiendo estrictamente este esquema: '{schema}'\n"
-        "IMPORTANTE: Devuelve un JSON PLANO (sin claves anidadas ni subobjetos como 'producto' o 'accion').\n"
-        "Las claves deben ser EXACTAMENTE las que se piden en el esquema.\n"
-        "Devuelve ÚNICAMENTE el JSON válido, sin comillas triples ni markdown."
+        "Extrae los datos de la petición de un usuario.\n\n"
+        "Conversación previa:\n{conversacion}\n\n"
+        "Petición: {peticion}\n"
+        "Esquema: {schema}\n\n"
+        "Responde solo con un objeto JSON plano cuyas claves sean las del esquema.\n"
+        "- Cada valor es solo el dato, sin las palabras de la orden: en \"borra la gorra azul\", el nombre es \"gorra azul\".\n"
+        "- Si la petición se refiere a algo anterior (\"su stock\", \"ese producto\"), búscalo en la conversación.\n"
+        "- No uses datos de otro producto distinto.\n"
+        "- Si un dato no aparece, pon null. No te inventes ningún valor."
     )
-    chain = prompt | llm_extractor
-    respuesta = chain.invoke({"peticion": peticion_usuario, "schema": json_schema})
-    
-    # Busco llaves de apertura y cierre para extraer el JSON purgado
-    texto = respuesta.content.strip()
-    match = re.search(r"\{.*\}", texto, re.DOTALL)
-    
-    # BLOQUE CORREGIDO (solo uno)
-    if match:
-        try:
-            datos = json.loads(match.group(0))
-            
-            # PARCHE: Si el LLM ha anidado los datos dentro de "producto", los extraemos
-            if "producto" in datos and isinstance(datos["producto"], dict):
-                datos = datos["producto"]
-                
-            return datos
-        except Exception:
-            pass
-            
-    return {"error": "No se pudo extraer el JSON de forma válida."}
+    respuesta = (prompt | crear_llm()).invoke({
+        "conversacion": _conversacion(mensajes),
+        "peticion": peticion_usuario,
+        "schema": _json(param_schema),
+    })
+    try:
+        datos = leer_json_del_llm(respuesta.content)
+    except ValueError as e:
+        return _json({"error": f"No se pudieron extraer los datos: {e}"})
+    datos = {clave: datos.get(clave) for clave in param_schema}
+    faltan = [k for k, regla in param_schema.items() if datos[k] is None and regla.get("required", True)]
+    if faltan:
+        siguiente = f"Revisa si el usuario ya dijo antes: {', '.join(faltan)}. Si no, pídeselo."
+    else:
+        siguiente = "Están todos los datos. Llama ya a run_workflow con estos parametros."
+    return _json({"parametros": datos, "faltan": faltan, "siguiente": siguiente})
+
 
 @tool
 def list_procedures() -> str:
     """
-    Devuelve la lista de todos los procedimientos/workflows disponibles en el sistema.
-    Úsala si el usuario hace una petición ambigua o si te pregunta qué sabes hacer.
+    Devuelve todos los procedimientos disponibles con su id, título y descripción.
+    Úsala si la petición es ambigua o si el usuario pregunta qué sabes hacer.
     """
-    try:
-        procedures_dir = BASE_DIR / "procedures"
-        procedimientos = []
-        for f in procedures_dir.glob("*.json"):
-            with open(f, 'r', encoding='utf-8') as archivo:
-                wf = json.load(archivo)
-                procedimientos.append(f"- ID: {wf.get('id')} -> {wf.get('titulo')}")
-        return "\n".join(procedimientos) if procedimientos else "No hay procedimientos grabados."
-    except Exception as e:
-        return f"Error al listar: {str(e)}"
+    return _json([{"id": w.id, "titulo": w.titulo, "descripcion": w.descripcion} for w in cargar_workflows()])
 
-# Defino el esquema para la tool final
+
 class RunWorkflowInput(BaseModel):
-    id_procedimiento: str = Field(description="ID del procedimiento (ej: alta_producto_v1)")
-    peticion_original: str = Field(description="La frase original exacta que escribió el usuario.")
-    json_schema: str = Field(description="El esquema devuelto por search_procedures.")
+    id_procedimiento: str = Field(description="Id exacto devuelto por search_procedures (ej: alta_producto_v1).")
+    parametros: dict = Field(description="Los 'parametros' devueltos por extract_parameters.")
+
 
 @tool("run_workflow", args_schema=RunWorkflowInput)
-def run_workflow(id_procedimiento: str, peticion_original: str, json_schema: str) -> str:
+def run_workflow(id_procedimiento: str, parametros: dict) -> str:
     """
-    Úsala como SEGUNDO PASO para ejecutar la automatización web.
-    Recibe el ID del procedimiento, la frase original del usuario y el esquema de parámetros.
+    Úsala como TERCER PASO para realizar la acción en el navegador, sin otras tools a la vez.
+    El sistema pide confirmación al usuario por su cuenta: no la pidas tú.
+    Devuelve 'ok' y 'mensaje'. La acción solo se ha realizado si ok es true.
     """
-    from agent.runner import ejecutar_rpa
-    
-    print(f"\n[TOOL] run_workflow invocado para el ID: {id_procedimiento}")
-    
-    # Llamo a mi tool extract_parameters internamente para evitar que LangGraph colapse
-    parametros = extract_parameters.invoke({
-        "peticion_usuario": peticion_original, 
-        "json_schema": json_schema
-    })
-    
-    if "error" in parametros:
-        return f"Error en la extracción de parámetros: {parametros['error']}"
-        
-    print(f"[TOOL] Parámetros extraídos limpiamente: {parametros}")
-    
-    # Ejecuto la automatización RPA con Playwright/Selenium
-    try:
-        return ejecutar_rpa(id_procedimiento, parametros)
-    except Exception as e:
-        return f"Error al ejecutar RPA: {str(e)}"
+    # El grafo intercepta esta llamada para validar y pedir confirmación antes
+    # de llegar aquí (ver agent/graph.py).
+    return _json(ejecutar_rpa(id_procedimiento, parametros).to_dict())
+
+
+TOOLS_DE_CONSULTA = [search_procedures, extract_parameters, list_procedures]

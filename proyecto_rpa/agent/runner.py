@@ -1,125 +1,142 @@
 """
-Ejecutor de Selenium a prueba de fallos y visible.
-Soporta inputs de texto, clicks y listas desplegables (<select>).
+Ejecutor RPA: reproduce un workflow en un navegador real con Playwright.
+
+Solo devuelve ok=True si ha visto en pantalla el texto de confirmación. Cualquier
+otro caso es un fallo explicado, nunca un éxito supuesto.
+
+Variables de entorno:
+    RPA_HEADLESS  "0" para ver el navegador (por defecto va oculto)
+    RPA_SLOW_MO   pausa en ms entre acciones, útil para grabar demos
+    RPA_BASE_URL  dirección de la web, si no es la que se grabó en el procedimiento
 """
-import sys
-from pathlib import Path
-
-# Añadimos la raíz del proyecto al path de Python 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-
+import logging
 import os
-import json
 import time
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.webdriver.chrome.service import Service
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.support.ui import Select  # <-- IMPORT PARA DESPLEGABLES
-from webdriver_manager.chrome import ChromeDriverManager
+from dataclasses import asdict, dataclass
+from urllib.parse import urljoin, urlparse
+
+from playwright.sync_api import Error as PlaywrightError
+from playwright.sync_api import Page, sync_playwright
+
 from shared.templating import inyectar_parametros
+from shared.validation import ParametrosInvalidos, validar_parametros
+from shared.workflow import Workflow, WorkflowNoEncontrado, cargar_workflow
 
-# Calculamos la ruta absoluta de la carpeta procedures
-BASE_DIR = Path(os.getcwd())
-PROCEDURES_DIR = BASE_DIR / "procedures"
+log = logging.getLogger("rpa.runner")
 
-def ejecutar_rpa(id_workflow: str, parametros: dict) -> str:
-    print(f"\n=======================================================")
-    print(f"🚀 [INICIO RPA] El LLM ha lanzado la automatización!")
-    print(f"ID Workflow: {id_workflow}")
-    print(f"Datos recibidos: {parametros}")
-    print(f"=======================================================\n")
-    
+
+@dataclass
+class ResultadoRPA:
+    ok: bool
+    workflow: str
+    mensaje: str
+    duracion_s: float = 0.0
+    ultimo_texto: str = ""
+    paso_fallido: int | None = None
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def _ejecutar_paso(page: Page, paso) -> str:
+    """Ejecuta un paso. Devuelve el texto observado si el paso espera uno."""
+    if paso.type == "wait":
+        page.wait_for_timeout(paso.ms)
+        return ""
+
+    elemento = page.locator(paso.target.value)
+    if paso.type == "type":
+        elemento.fill(paso.value)
+    elif paso.type == "select":
+        elemento.select_option(value=paso.value)
+    elif paso.type == "click":
+        elemento.click()
+    elif paso.type == "wait_for_text":
+        # Visible, no solo presente: el aviso ya está en el HTML antes de guardar.
+        esperado = elemento.filter(has_text=paso.contains)
+        esperado.wait_for(state="visible")
+        return esperado.inner_text().strip()
+    return ""
+
+
+def _aviso_del_formulario(page: Page) -> str:
+    """Motivo que muestra la página: un mensaje de error o un campo rechazado."""
     try:
-        if not PROCEDURES_DIR.exists():
-            return f"Error: La carpeta {PROCEDURES_DIR} no existe."
-            
-        archivos_json = list(PROCEDURES_DIR.glob("*.json"))
-        if not archivos_json:
-            return f"Error: No hay ningún archivo JSON en la carpeta {PROCEDURES_DIR}"
-            
-        id_limpio = id_workflow.strip().strip("'").strip('"')
-        archivo_objetivo = archivos_json[0] 
-        
-        for f in archivos_json:
-            if id_limpio in f.name:
-                archivo_objetivo = f
-                break
-                
-        print(f"[1/4] ✅ JSON encontrado: {archivo_objetivo.name}")
-        
-        with open(archivo_objetivo, "r", encoding="utf-8") as f:
-            wf_original = json.load(f)
-            
-        workflow = inyectar_parametros(wf_original, parametros)
-        print("[2/4] ✅ Parámetros inyectados en el JSON.")
-        
-        options = Options()
-        # Mantenemos la ventana maximizada para que la veas bien
-        options.add_argument("--start-maximized")
-        # Aseguramos que NO esté en modo oculto
-        # options.add_argument("--headless")
-        
-        print("[3/4] 🌐 Abriendo Google Chrome...")
-        service = Service(ChromeDriverManager().install())
-        driver = webdriver.Chrome(service=service, options=options)
-        
-        url = workflow.get("url", "http://localhost:8080/index.html")
-        driver.get(url)
-        time.sleep(2) # Espera inicial para que veas la página cargar
-        
-        print("[4/4] 🤖 Iniciando escritura en el formulario...")
-        pasos = workflow.get("steps", [])
-        
-        for i, paso in enumerate(pasos):
-            accion = paso.get("type")
-            selector = paso.get("selector")
-            valor = paso.get("value", "")
-            
-            if not selector: 
-                continue
-                
-            print(f"   -> Paso {i+1}: {accion} en '{selector}' (Valor: {valor})")
-            elemento = driver.find_element(By.CSS_SELECTOR, selector)
-            
-            if accion == "type":
-                # Escribimos el texto normal
-                elemento.clear()
-                time.sleep(0.2) # Pausa antes de escribir
-                elemento.send_keys(str(valor))
-                
-            elif accion == "click":
-                # Hacemos click
-                elemento.click()
-                
-            elif accion == "select":
-                # OJO: ¡Nuevo bloque exclusivo para la acción 'select'!
-                print("      [+] Acción 'select' detectada, seleccionando opción...")
-                dropdown = Select(elemento)
-                try:
-                    # Intenta primero por value (todo en minúsculas)
-                    dropdown.select_by_value(str(valor).lower())
-                except:
-                    try:
-                        # Si falla, intenta por texto visible (Primera en mayúscula)
-                        dropdown.select_by_visible_text(str(valor).capitalize())
-                    except Exception as e:
-                        print(f"      [!] No se pudo seleccionar '{valor}' en el desplegable: {e}")
-                
-            time.sleep(0.8) # Pausa a cámara lenta para que veas cómo interactúa
-            
-        print("\n🎉 ¡Automatización finalizada con éxito!")
-        return "Automatización ejecutada correctamente. Los datos se han guardado en el formulario."
-        
-    except Exception as e:
-        import traceback
-        print(f"\n❌ [ERROR CRITICO RUNNER]: {str(e)}")
-        print(traceback.format_exc())
-        return f"Error ejecutando RPA: {str(e)}"
-        
-    finally:
-        if 'driver' in locals():
-            print("\n⏳ Esperando 5 segundos antes de cerrar Chrome para que veas el resultado...")
-            time.sleep(5)
-            driver.quit()
-            print("👋 Navegador cerrado.")
+        return page.evaluate(
+            """() => {
+                const error = document.querySelector('[role=alert]:not([hidden])');
+                if (error?.textContent.trim()) return error.textContent.trim();
+                const el = document.querySelector('input:invalid, select:invalid, textarea:invalid');
+                return el ? `${el.name || el.id}: ${el.validationMessage}` : '';
+            }"""
+        )
+    except PlaywrightError:
+        return ""
+
+
+def _reproducir(workflow: Workflow, headless: bool, slow_mo: int, timeout_ms: int) -> ResultadoRPA:
+    inicio = time.perf_counter()
+    texto, numero, page = "", 0, None
+
+    def resultado(ok: bool, mensaje: str) -> ResultadoRPA:
+        return ResultadoRPA(
+            ok=ok,
+            workflow=workflow.id,
+            mensaje=mensaje,
+            duracion_s=round(time.perf_counter() - inicio, 2),
+            ultimo_texto=texto,
+            paso_fallido=None if ok else numero,
+        )
+
+    with sync_playwright() as p:
+        try:
+            navegador = p.chromium.launch(headless=headless, slow_mo=slow_mo)
+        except PlaywrightError as e:
+            return resultado(False, f"No se pudo abrir el navegador: {e.message.splitlines()[0]}")
+        try:
+            page = navegador.new_page()
+            page.set_default_timeout(timeout_ms)
+            page.goto(workflow.url)
+            for numero, paso in enumerate(workflow.steps, start=1):
+                log.info("Paso %d/%d: %s", numero, len(workflow.steps), paso.type)
+                texto = _ejecutar_paso(page, paso) or texto
+            return resultado(True, f"Confirmado en pantalla: {texto}")
+        except PlaywrightError as e:
+            if numero == 0:
+                detalle = f"No se pudo abrir {workflow.url}. ¿Está arrancado el formulario?"
+            else:
+                tipo = workflow.steps[numero - 1].type
+                detalle = _aviso_del_formulario(page) or f"Falló el paso {numero} ({tipo}): {e.message.splitlines()[0]}"
+            log.warning("Paso %d: %s", numero, detalle)
+            return resultado(False, detalle)
+        finally:
+            navegador.close()
+
+
+def ejecutar_rpa(
+    id_workflow: str,
+    parametros: dict,
+    *,
+    headless: bool | None = None,
+    slow_mo: int | None = None,
+    timeout_ms: int = 5_000,
+    base_url: str | None = None,
+) -> ResultadoRPA:
+    """Valida los datos y reproduce el workflow. `base_url` permite apuntar a otro servidor."""
+    try:
+        workflow = cargar_workflow(id_workflow)
+        datos = validar_parametros(parametros, workflow.param_schema)
+    except WorkflowNoEncontrado as e:
+        return ResultadoRPA(ok=False, workflow=id_workflow, mensaje=str(e))
+    except ParametrosInvalidos as e:
+        return ResultadoRPA(ok=False, workflow=id_workflow, mensaje=f"Datos no válidos. {e}")
+
+    workflow = inyectar_parametros(workflow, datos)
+    base_url = base_url or os.getenv("RPA_BASE_URL")
+    if base_url:
+        workflow.url = urljoin(base_url, urlparse(workflow.url).path)
+    if headless is None:
+        headless = os.getenv("RPA_HEADLESS", "1") != "0"
+    if slow_mo is None:
+        slow_mo = int(os.getenv("RPA_SLOW_MO", "0"))
+    return _reproducir(workflow, headless, slow_mo, timeout_ms)

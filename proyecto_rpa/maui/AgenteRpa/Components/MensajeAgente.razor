@@ -1,0 +1,119 @@
+<article class="agente">
+    @if (Mensaje.Pasos.Count > 0)
+    {
+        <ol class="pasos">
+            @foreach (var paso in Mensaje.Pasos)
+            {
+                <li @key="paso.Id" class="@(paso.Resultado is null && Mensaje.EnCurso ? "activo" : "")">
+                    <details>
+                        <summary>@Describir(paso.Tool)</summary>
+                        <dl>
+                            <dt>Herramienta</dt>
+                            <dd><code>@paso.Tool</code></dd>
+                            <dt>Datos enviados</dt>
+                            <dd><pre>@Legible(paso.Args)</pre></dd>
+                            @if (paso.Resultado is not null)
+                            {
+                                <dt>Resultado</dt>
+                                <dd><pre>@Legible(paso.Resultado)</pre></dd>
+                            }
+                        </dl>
+                    </details>
+                </li>
+            }
+        </ol>
+    }
+
+    @foreach (var e in Mensaje.Ejecuciones)
+    {
+        <div class="resultado @(e.Ok ? "bien" : "mal")">
+            <strong>@e.Accion: @(e.Ok ? "hecho" : "no se ha hecho")</strong>
+            <span>@string.Join(", ", e.Datos.Values.Select(Valor))</span>
+            @if (e.Ok)
+            {
+                <small>Comprobado en pantalla en @e.DuracionS.ToString("0.0", Es) s</small>
+            }
+            else
+            {
+                <span>@e.Mensaje</span>
+            }
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Mensaje.Texto))
+    {
+        <p class="texto">@Mensaje.Texto</p>
+    }
+
+    @if (Mensaje.Confirmacion is { } c)
+    {
+        <section class="confirmacion">
+            <h2>@c.Titulo</h2>
+            <dl>
+                @foreach (var (clave, valor) in c.Parametros)
+                {
+                    <dt>@c.Etiquetas.GetValueOrDefault(clave, clave)</dt>
+                    <dd>@Valor(valor)</dd>
+                }
+            </dl>
+            @if (Pendiente)
+            {
+                <div class="botones">
+                    <button class="principal" @onclick="() => Responder(true)">Confirmar</button>
+                    <button @onclick="() => Responder(false)">Cancelar</button>
+                </div>
+            }
+        </section>
+    }
+
+    @if (Mensaje.Error is not null)
+    {
+        <p class="error" role="alert">@Mensaje.Error</p>
+    }
+
+    @if (Mensaje.EnCurso)
+    {
+        <p class="estado">@Estado</p>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public required Mensaje Mensaje { get; set; }
+    [Parameter] public string Estado { get; set; } = "";
+    [Parameter] public bool Pendiente { get; set; }
+    [Parameter, EditorRequired] public required Func<bool, Task> Responder { get; set; }
+
+    private static readonly CultureInfo Es = CultureInfo.GetCultureInfo("es-ES");
+    private static readonly JsonSerializerOptions Formato = new()
+    {
+        WriteIndented = true,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    private static string Describir(string tool) => tool switch
+    {
+        "search_procedures" => "Busca el procedimiento adecuado",
+        "extract_parameters" => "Extrae los datos de la petición",
+        "list_procedures" => "Consulta lo que sabe hacer",
+        "run_workflow" => "Prepara la acción",
+        _ => tool,
+    };
+
+    private static string Valor(JsonElement v) =>
+        v.ValueKind == JsonValueKind.Number ? v.GetDecimal().ToString("0.##", Es) : v.ToString();
+
+    private static string Legible(JsonElement json) => JsonSerializer.Serialize(json, Formato);
+
+    private static string Legible(string texto)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(texto);
+            return Legible(json.RootElement);
+        }
+        catch (JsonException)
+        {
+            return texto;
+        }
+    }
+}

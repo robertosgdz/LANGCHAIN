@@ -1,143 +1,62 @@
 """
-Grabador en Python usando Selenium (Mejora F).
-Inyecta JS, escucha eventos y genera el workflow JSON con placeholders.
+Grabador de escritorio: abre una página, registra lo que haces y guarda el workflow.
+Uso, desde proyecto_rpa y con la web arrancada:
+    python recorder.py index.html      (o stock.html, baja.html)
+
+Utiliza el mismo recorder.js que el panel de la web, así que el resultado es idéntico.
 """
-
-import json
+import sys
 import threading
-import time
-from datetime import datetime
 from pathlib import Path
-from selenium import webdriver
-from selenium.webdriver.chrome.service import Service
-from webdriver_manager.chrome import ChromeDriverManager
 
-# Yo uso localhost porque asumo que levantarás el form con python -m http.server 8080
-URL_FORMULARIO = "http://localhost:8080/index.html"
-POLL_INTERVAL = 0.75
+from playwright.sync_api import Page, sync_playwright
 
-def crear_driver():
-    # Voy a crear el driver de Chrome para escuchar las acciones
-    service = Service(ChromeDriverManager().install())
-    driver = webdriver.Chrome(service=service)
-    driver.set_window_size(1400, 900)
-    return driver
+from shared.workflow import PROCEDURES_DIR, Workflow
 
-def inyectar_recorder(driver):
-    # Inyecto el JavaScript que nos dio el profe pero simplificado para nuestros inputs
-    js = r"""
-    (() => {
-        if (window.__rpaRecorderInstalled) return;
-        window.__rpaRecorderInstalled = true;
+URL_BASE = "http://localhost:8090/"
+JS_RECORDER = Path(__file__).resolve().parent / "web_form" / "recorder.js"
 
-        window.__rpaRecorder = { actions: [], version: "1.0" };
 
-        function getBestSelector(el) {
-            if (!el) return "";
-            if (el.id) return "#" + el.id;
-            if (el.name) return `[name="${el.name}"]`;
-            return el.tagName.toLowerCase();
-        }
+def empezar(page: Page) -> None:
+    page.add_script_tag(path=JS_RECORDER)
+    page.evaluate("recorder.start()")
 
-        function record(action) {
-            window.__rpaRecorder.actions.push(action);
-        }
 
-        document.addEventListener("click", (e) => {
-            const el = e.target.closest("button, input[type='submit']");
-            if (!el) return;
-            record({ type: "click", selector: getBestSelector(el) });
-        }, true);
+def terminar(page: Page) -> Workflow:
+    page.evaluate("recorder.stop()")
+    return Workflow.model_validate(page.evaluate("recorder.workflow()"))
 
-        document.addEventListener("change", (e) => {
-            const el = e.target;
-            if (["input", "select"].includes(el.tagName.toLowerCase())) {
-                record({ type: "type", selector: getBestSelector(el), value: el.value, id: el.id });
-            }
-        }, true);
-    })();
-    """
-    driver.execute_script(js)
 
-def obtener_acciones(driver):
-    # Recupero las acciones almacenadas en el navegador
-    return driver.execute_script(
-        "return (window.__rpaRecorder && window.__rpaRecorder.actions) ? window.__rpaRecorder.actions : [];"
-    )
+def guardar(workflow: Workflow) -> Path:
+    ruta = PROCEDURES_DIR / f"{workflow.id}.workflow.json"
+    ruta.write_text(workflow.model_dump_json(indent=4, exclude_none=True) + "\n", encoding="utf-8")
+    return ruta
 
-def procesar_placeholders(actions):
-    # Aquí aplico mi lógica para sustituir valores reales por placeholders
-    # Mapeo los IDs del formulario con el placeholder requerido
-    mapa_placeholders = {
-        "nombre": "{{nombre}}",
-        "precio": "{{precio}}",
-        "stock": "{{stock}}",
-        "categoria": "{{categoria}}"
-    }
-    
-    procesadas = []
-    for act in actions:
-        if act["type"] == "type":
-            # Si el elemento tiene un ID que coincide con nuestro mapa, le pongo el placeholder
-            for key, placeholder in mapa_placeholders.items():
-                if key in str(act.get("id", "")).lower():
-                    act["value"] = placeholder
-        
-        # Limpio keys basura antes de guardar
-        act.pop("id", None)
-        procesadas.append(act)
-    return procesadas
 
-def guardar_json(actions, filepath="procedures/alta_producto_v1.workflow.json"):
-    # Aseguro que la carpeta exista
-    Path("procedures").mkdir(exist_ok=True)
-    
-    # Creo el esquema que pide el enunciado
-    workflow = {
-        "id": "alta_producto_v1",
-        "titulo": "Alta de nuevo producto",
-        "descripcion": "Registra un producto en el sistema usando nombre, precio, stock y categoria.",
-        "app": "WebForm Local",
-        "url": URL_FORMULARIO,
-        "tags": ["producto", "alta", "inventario"],
-        "param_schema": {
-            "nombre": "string",
-            "precio": "float",
-            "stock": "int",
-            "categoria": "string"
-        },
-        "steps": procesar_placeholders(actions)
-    }
+def main() -> None:
+    pagina = sys.argv[1] if len(sys.argv) > 1 else "index.html"
+    parar = threading.Event()
 
-    # Guardo el JSON con mi estructura definitiva
-    Path(filepath).write_text(json.dumps(workflow, ensure_ascii=False, indent=4), encoding="utf-8")
-    return filepath
+    with sync_playwright() as p:
+        navegador = p.chromium.launch(headless=False)
+        page = navegador.new_page()
+        page.goto(URL_BASE + pagina)
+        empezar(page)
 
-def esperar_enter(stop_event):
-    input("\nInteractúa con el formulario y pulsa ENTER aquí para detener la grabación...\n")
-    stop_event.set()
+        def esperar_enter():
+            input("Rellena el formulario, envíalo y después pulsa ENTER aquí para terminar.\n")
+            parar.set()
 
-def main():
-    driver = crear_driver()
-    stop_event = threading.Event()
-    
-    try:
-        driver.get(URL_FORMULARIO)
-        inyectar_recorder(driver)
-        print("¡Grabador activo! Rellena el formulario y dale a guardar.")
-        
-        t = threading.Thread(target=esperar_enter, args=(stop_event,), daemon=True)
-        t.start()
-        
-        while not stop_event.is_set():
-            time.sleep(POLL_INTERVAL)
-            
-        acciones = obtener_acciones(driver)
-        ruta = guardar_json(acciones)
-        print(f"\n¡Listo! He guardado tu workflow con placeholders en: {ruta}")
-        
-    finally:
-        driver.quit()
+        threading.Thread(target=esperar_enter, daemon=True).start()
+        while not parar.is_set():
+            page.wait_for_timeout(200)
+
+        workflow = terminar(page)
+        navegador.close()
+
+    print(f"Workflow guardado en {guardar(workflow)}")
+    print("Para que el agente lo encuentre, ejecuta: python -m rag.index_procedures")
+
 
 if __name__ == "__main__":
     main()

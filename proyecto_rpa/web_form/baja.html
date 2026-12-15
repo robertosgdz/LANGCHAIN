@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baja de producto</title>
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+    <nav>
+        <a href="index.html">Alta</a>
+        <a href="stock.html">Stock</a>
+        <a href="baja.html" aria-current="page">Baja</a>
+    </nav>
+    <main class="container">
+        <section class="card form-card">
+            <h1>Baja de producto</h1>
+            <form action="/api/baja" autocomplete="off"
+                  data-id="baja_producto_v1" data-titulo="Baja de producto"
+                  data-descripcion="Elimina del sistema un producto que ya existe."
+                  data-tags="baja, eliminar, borrar" data-confirma="Eliminado">
+                <label for="nombre">Nombre del producto</label>
+                <input type="text" id="nombre" name="nombre" placeholder="Ej: Camiseta Negra Roma" required>
+
+                <button type="submit" id="btn_guardar" class="btn btn-primary">Dar de baja</button>
+            </form>
+            <p id="error" role="alert" hidden></p>
+        </section>
+
+        <aside class="card recorder-card">
+            <h2>Recorder</h2>
+            <button id="btn_start" class="btn btn-sm btn-start" onclick="recorder.start()">▶ Start</button>
+            <button id="btn_stop" class="btn btn-sm btn-stop" onclick="recorder.stop()" disabled>■ Stop</button>
+            <button id="btn_download" class="btn btn-sm btn-download" onclick="recorder.download()" disabled>⬇ Download JSON</button>
+            <p id="step_count" class="step-count"></p>
+        </aside>
+
+        <section class="card lista-card">
+            <h2>Productos</h2>
+            <table>
+                <thead><tr><th>Nombre</th><th>Categoría</th><th class="num">Precio</th><th class="num">Stock</th></tr></thead>
+                <tbody id="productos"></tbody>
+            </table>
+            <p id="sin_productos" class="step-count">Todavía no hay productos.</p>
+        </section>
+    </main>
+
+    <div id="toast" role="status" hidden></div>
+    <script src="app.js"></script>
+    <script src="recorder.js"></script>
+</body>
+</html>

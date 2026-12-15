@@ -1,0 +1,44 @@
+{
+    "id": "baja_producto_v1",
+    "titulo": "Baja de producto",
+    "descripcion": "Elimina del sistema un producto que ya existe.",
+    "app": "WebForm Local",
+    "url": "http://localhost:8090/baja.html",
+    "tags": [
+        "baja",
+        "eliminar",
+        "borrar"
+    ],
+    "param_schema": {
+        "nombre": {
+            "type": "string",
+            "description": "Nombre del producto",
+            "required": true
+        }
+    },
+    "steps": [
+        {
+            "type": "type",
+            "target": {
+                "by": "css",
+                "value": "#nombre"
+            },
+            "value": "{{nombre}}"
+        },
+        {
+            "type": "click",
+            "target": {
+                "by": "css",
+                "value": "#btn_guardar"
+            }
+        },
+        {
+            "type": "wait_for_text",
+            "target": {
+                "by": "css",
+                "value": "#toast"
+            },
+            "contains": "Eliminado"
+        }
+    ]
+}

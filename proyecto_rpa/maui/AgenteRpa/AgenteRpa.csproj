@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+    <PropertyGroup>
+        <!-- Solo Windows: la app se comunica con un agente que maneja el navegador de este mismo equipo. -->
+        <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>AgenteRpa</RootNamespace>
+        <UseMaui>true</UseMaui>
+        <SingleProject>true</SingleProject>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <EnableDefaultCssItems>false</EnableDefaultCssItems>
+        <Nullable>enable</Nullable>
+        <!-- Aviso sobre compilación AOT, que esta app no usa. -->
+        <NoWarn>$(NoWarn);MVVMTK0045</NoWarn>
+
+        <ApplicationTitle>Agente RPA</ApplicationTitle>
+        <ApplicationId>com.robertosgd.agenterpa</ApplicationId>
+        <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+        <ApplicationVersion>1</ApplicationVersion>
+
+        <!-- Sin empaquetar: se puede ejecutar directamente, sin instalarla. -->
+        <WindowsPackageType>None</WindowsPackageType>
+        <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+        <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#3B5DE7" />
+        <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#3B5DE7" BaseSize="128,128" />
+        <MauiFont Include="Resources\Fonts\*" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+        <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.9" />
+    </ItemGroup>
+
+</Project>

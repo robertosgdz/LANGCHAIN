@@ -1,0 +1,71 @@
+:root {
+    color-scheme: light dark;
+    --fondo: light-dark(#f0f2f5, #15171e);
+    --tarjeta: light-dark(#fff, #20232d);
+    --texto: light-dark(#1a1a2e, #e8eaf2);
+    --suave: light-dark(#51596b, #a3abbf);
+    --borde: light-dark(#d0d5dd, #3a3f4e);
+    --azul: light-dark(#3b5de7, #4a6cf7);
+    --verde: light-dark(#15803d, #4ade80);
+    --rojo: light-dark(#b91c1c, #fca5a5);
+}
+* { box-sizing: border-box; margin: 0; }
+html, body, #app { height: 100%; }
+body { font: 15px/1.5 'Segoe UI', sans-serif; background: var(--fondo); color: var(--texto); }
+#app { display: grid; grid-template-rows: auto 1fr auto; }
+
+header, form { padding: 12px max(20px, calc(50% - 360px)); }
+header { display: flex; justify-content: space-between; align-items: center; }
+h1 { font-size: 1.1rem; }
+h2 { font-size: 1.05rem; }
+
+button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 8px; border: 1px solid var(--borde); background: var(--tarjeta); color: var(--texto); cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--azul); }
+button:disabled { opacity: .5; cursor: default; }
+button.principal, form button { background: var(--azul); border-color: var(--azul); color: #fff; }
+button.discreto { margin-right: -18px; border-color: transparent; background: none; color: var(--suave); }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--azul) 45%, transparent); outline-offset: 1px; }
+
+main { overflow-y: auto; scrollbar-gutter: stable both-edges; display: flex; flex-direction: column; gap: 16px; padding: 12px max(5px, calc(50% - 375px)) 24px; }
+.inicio { margin: auto 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.inicio h2 { font-size: 1.5rem; }
+.inicio p { color: var(--suave); margin-bottom: 8px; }
+.inicio button { font-weight: 400; text-align: left; }
+
+.usuario { align-self: flex-end; max-width: 80%; padding: 10px 16px; border-radius: 12px; background: var(--azul); color: #fff; overflow-wrap: anywhere; }
+.agente { display: flex; flex-direction: column; gap: 12px; max-width: 92%; }
+.texto { white-space: pre-line; overflow-wrap: anywhere; }
+.error { color: var(--rojo); font-weight: 600; }
+.estado { color: var(--suave); animation: latir 1.6s ease-in-out infinite; }
+@keyframes latir { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .estado { animation: none; } }
+
+.pasos { list-style: none; padding: 0; color: var(--suave); font-size: .9rem; }
+.pasos li { position: relative; padding: 0 0 6px 22px; }
+.pasos li::before { content: ''; position: absolute; left: 3px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--verde); }
+.pasos li.activo::before { background: none; border: 2px solid var(--azul); }
+.pasos li:not(:last-child)::after { content: ''; position: absolute; left: 7px; top: 19px; bottom: -4px; width: 1px; background: var(--borde); }
+summary { cursor: pointer; list-style: none; }
+summary:hover { color: var(--texto); text-decoration: underline; }
+.pasos dl { margin: 6px 0; padding: 12px; border-radius: 8px; background: var(--tarjeta); }
+.pasos dt { font-weight: 600; }
+.pasos dd { margin: 0 0 8px; }
+pre { font: .82rem/1.45 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow-y: auto; }
+
+.confirmacion { align-self: flex-start; min-width: min(100%, 360px); padding: 18px 20px; border-radius: 12px; background: var(--tarjeta); border: 1px solid var(--borde); }
+.confirmacion dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; margin: 12px 0 0; }
+.confirmacion dt { color: var(--suave); }
+.confirmacion dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.botones { display: flex; gap: 8px; margin-top: 16px; }
+
+.resultado { align-self: flex-start; display: flex; flex-direction: column; padding: 10px 16px; border-radius: 8px; background: var(--tarjeta); border: 1px solid currentColor; }
+.resultado > :not(strong) { color: var(--texto); }
+.resultado small { color: var(--suave) !important; }
+.bien { color: var(--verde); }
+.mal { color: var(--rojo); }
+
+form { display: flex; gap: 8px; padding-bottom: 20px; }
+#entrada { flex: 1; min-width: 0; font: inherit; padding: 11px 14px; border: 1px solid var(--borde); border-radius: 8px; background: var(--tarjeta); color: var(--texto); }
+
+#blazor-error-ui { display: none; position: fixed; inset: auto 0 0; padding: 12px 20px; background: #b91c1c; color: #fff; }
+#blazor-error-ui a { color: inherit; }

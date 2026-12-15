@@ -1,0 +1,75 @@
+@implements IDisposable
+@inject ChatViewModel Vm
+@inject IJSRuntime Js
+
+<header>
+    <h1>Agente RPA</h1>
+    <button class="discreto" @onclick="Nueva" disabled="@Vm.Ocupado">Nueva conversación</button>
+</header>
+
+<main id="conversacion" aria-live="polite">
+    @if (Vm.Mensajes.Count == 0)
+    {
+        <section class="inicio">
+            <h2>¿Qué necesitas hacer en la tienda?</h2>
+            <p>Pídelo con tus palabras. Antes de cambiar nada te enseñaré los datos para que los confirmes.</p>
+            @foreach (var ejemplo in Ejemplos)
+            {
+                <button @onclick="() => Vm.Entrada = ejemplo">@ejemplo</button>
+            }
+        </section>
+    }
+
+    @foreach (var mensaje in Vm.Mensajes)
+    {
+        if (mensaje.Autor == Autor.Usuario)
+        {
+            <p @key="mensaje" class="usuario">@mensaje.Texto</p>
+        }
+        else
+        {
+            <MensajeAgente @key="mensaje" Mensaje="mensaje" Estado="@Vm.Estado"
+                           Pendiente="@(Vm.Pendiente is { } p && p == mensaje.Confirmacion)"
+                           Responder="Vm.ResponderCommand.ExecuteAsync" />
+        }
+    }
+</main>
+
+<form @onsubmit="EnviarAsync">
+    <input id="entrada" @bind="Vm.Entrada" @bind:event="oninput" autocomplete="off" aria-label="Mensaje"
+           placeholder="@(Vm.Pendiente is null ? "Escribe qué quieres hacer" : "O escribe qué quieres cambiar")" />
+    <button type="submit" disabled="@(!Vm.EnviarCommand.CanExecute(null))">Enviar</button>
+</form>
+
+@code {
+    private static readonly string[] Ejemplos =
+    [
+        "Da de alta una Camiseta Negra Roma a 19,99, 25 unidades, camisetas",
+        "Pon el stock de la Camiseta Negra Roma a 40",
+        "¿Qué sabes hacer?",
+    ];
+
+    protected override void OnInitialized() => Vm.PropertyChanged += Repintar;
+
+    private void Repintar(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private async Task EnviarAsync()
+    {
+        if (Vm.EnviarCommand.CanExecute(null))
+            await Vm.EnviarCommand.ExecuteAsync(null);
+    }
+
+    private async Task Nueva()
+    {
+        Vm.NuevaConversacionCommand.Execute(null);
+        await Js.InvokeVoidAsync("chat.enfocar");
+    }
+
+    protected override async Task OnAfterRenderAsync(bool primeraVez)
+    {
+        if (primeraVez) await Js.InvokeVoidAsync("chat.enfocar");
+        await Js.InvokeVoidAsync("chat.bajar");
+    }
+
+    public void Dispose() => Vm.PropertyChanged -= Repintar;
+}

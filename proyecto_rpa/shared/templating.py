@@ -1,17 +1,29 @@
 """
-Utilidad para reemplazar los placeholders del workflow con los datos reales.
+Sustitución de los placeholders {{nombre}} de un workflow por los datos reales.
 """
-import json
+import re
 
-def inyectar_parametros(workflow_json: dict, parametros: dict) -> dict:
-    # Convierto el dict a string para reemplazar todo de golpe de forma segura
-    workflow_str = json.dumps(workflow_json, ensure_ascii=False)
-    
-    # Itero sobre las variables que el LLM ha extraído y sustituyo
-    for llave, valor in parametros.items():
-        # Busco el patrón {{llave}} y lo cambio por el valor
-        placeholder = f"{{{{{llave}}}}}"
-        # Aseguro que el valor se convierta a string sin inyectar comillas extrañas
-        workflow_str = workflow_str.replace(placeholder, str(valor))
-        
-    return json.loads(workflow_str)
+from shared.workflow import PLACEHOLDER, Workflow
+
+
+def inyectar_parametros(workflow: Workflow, parametros: dict) -> Workflow:
+    """
+    Devuelve una copia del workflow con los valores puestos.
+
+    Se sustituye en cada campo 'value' y no en el JSON convertido a texto, así las
+    comillas o barras de un dato no pueden romper ni alterar el workflow.
+    """
+    def sustituir(m: re.Match) -> str:
+        nombre = m.group(1)
+        if nombre in parametros:
+            return str(parametros[nombre])
+        regla = workflow.param_schema.get(nombre)
+        if regla and not regla.required:
+            return ""
+        raise KeyError(f"El workflow '{workflow.id}' necesita el dato '{nombre}'")
+
+    copia = workflow.model_copy(deep=True)
+    for paso in copia.steps:
+        if hasattr(paso, "value"):
+            paso.value = PLACEHOLDER.sub(sustituir, paso.value)
+    return copia

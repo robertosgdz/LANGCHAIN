@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agente RPA</title>
+    <base href="/" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="icon" href="data:,">
+</head>
+<body>
+    <div id="app"></div>
+    <div id="blazor-error-ui">Ha ocurrido un error inesperado. <a href="" class="reload">Recargar</a></div>
+    <script>
+        window.chat = {
+            enfocar: () => document.getElementById('entrada')?.focus(),
+            bajar: () => { const c = document.getElementById('conversacion'); if (c) c.scrollTop = c.scrollHeight; },
+        };
+    </script>
+    <script src="_framework/blazor.webview.js" autostart="false"></script>
+</body>
+</html>

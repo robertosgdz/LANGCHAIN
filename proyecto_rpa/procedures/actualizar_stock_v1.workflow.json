@@ -1,0 +1,58 @@
+{
+    "id": "actualizar_stock_v1",
+    "titulo": "Actualizar stock",
+    "descripcion": "Cambia las unidades en stock de un producto que ya existe.",
+    "app": "WebForm Local",
+    "url": "http://localhost:8090/stock.html",
+    "tags": [
+        "stock",
+        "unidades",
+        "actualizar"
+    ],
+    "param_schema": {
+        "nombre": {
+            "type": "string",
+            "description": "Nombre del producto",
+            "required": true
+        },
+        "stock": {
+            "type": "integer",
+            "description": "Stock (unidades)",
+            "required": true,
+            "min": 0.0
+        }
+    },
+    "steps": [
+        {
+            "type": "type",
+            "target": {
+                "by": "css",
+                "value": "#nombre"
+            },
+            "value": "{{nombre}}"
+        },
+        {
+            "type": "type",
+            "target": {
+                "by": "css",
+                "value": "#stock"
+            },
+            "value": "{{stock}}"
+        },
+        {
+            "type": "click",
+            "target": {
+                "by": "css",
+                "value": "#btn_guardar"
+            }
+        },
+        {
+            "type": "wait_for_text",
+            "target": {
+                "by": "css",
+                "value": "#toast"
+            },
+            "contains": "Actualizado"
+        }
+    ]
+}
